@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>えいけん5級 あそびかたガイド</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE a friendly game manual for a child and the parent beside them; big type, short sentences
+   IDEA the instruction booklet that comes in a game box: numbered pages, screen pictures with callouts
+   PICTURE the real battle screen large in the first screen, the monster line-up along the sky band
+   COLOUR sea-blue sky band, sand cards, sunshine orange accent; night = same sea at night
+   TYPE M PLUS Rounded 1c 800 headings, 500 text, 17px body for young readers
+   LAYOUT title + intro beside the battle picture on laptop; one column on phones; prints cleanly */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1a2e);--ink:light-dark(#22223a,#eef3fb);--sub:light-dark(#5b5f78,#a9b6cc);--sky1:light-dark(#4fb0ff,#123a66);--sky2:light-dark(#bfe9ff,#0b2340);--sea:light-dark(#e6f4ff,#0f2742);--card:light-dark(#fffaee,#14304f);--edge:light-dark(#ffc977,#2f5b86);--accent:#ff7a2e;--ok:light-dark(#1f9d55,#5fd38c)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.8 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;overflow-x:clip}
+img{max-width:100%;height:auto;display:block}
+a{color:inherit}
+h1,h2,h3{font-weight:800;line-height:1.25;letter-spacing:-.01em;text-wrap:balance;margin:0}
+h1{font-size:clamp(30px,3.8vw,46px)}
+h2{font-size:clamp(25px,3vw,34px);margin-bottom:14px;display:flex;align-items:center;gap:12px}
+h3{font-size:19px;margin-bottom:6px}
+p{margin:0 0 12px}
+ul,ol{padding-left:1.3em;margin:0 0 12px}
+li{margin-bottom:4px}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1140px;margin:0 auto}
+.lead{color:var(--sub);max-width:62ch}
+.hero{background:linear-gradient(var(--sky1),var(--sky2));padding-bottom:0}
+.hero .top{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(20px,3vw,40px);align-items:center}
+.hero .lead{color:var(--ink);opacity:.9;font-size:18px}
+.shot{border-radius:20px;border:5px solid #fff;box-shadow:0 14px 30px rgba(10,30,70,.25);width:100%}
+.facts{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.facts span{background:#fff;color:#22223a;border-radius:999px;padding:4px 14px;font-weight:800;font-size:15px}
+.monsters{margin-top:clamp(16px,3vw,30px)}
+.monsters img{width:min(100%,860px);margin:0 auto;transform:translateY(8%)}
+.jump{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.jump a{flex:none;text-decoration:none;background:#fff;color:#22223a;border-radius:999px;padding:8px 16px;font-weight:800;font-size:15px;min-height:44px;display:inline-flex;align-items:center}
+.jump a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.sea{background:var(--sea)}
+.grid{display:grid;gap:18px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.card{background:var(--card);border:3px solid var(--edge);border-radius:20px;padding:18px}
+.num{display:inline-grid;place-items:center;flex:none;width:46px;height:46px;border-radius:50%;background:var(--accent);color:#fff;font-size:24px}
+.who{font-size:14px;font-weight:800;background:var(--card);border:2px solid var(--edge);border-radius:999px;padding:2px 12px}
+.steps{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+.steps li{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;align-items:start;background:var(--card);border:3px solid var(--edge);border-radius:16px;padding:14px 16px;margin:0}
+.steps .n{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--ok);color:#fff;font-weight:800}
+.steps p{margin:0;color:var(--sub);font-size:16px}
+.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.mode{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:center;background:var(--card);border:3px solid var(--edge);border-radius:16px;padding:10px 14px}
+.mon{width:72px;height:72px;background:url(monsters.png) no-repeat;background-size:600% 100%}
+.mode b{display:block;font-size:18px}
+.mode span{color:var(--sub);font-size:15px}
+.btn{display:inline-block;font-weight:800;border-radius:10px;padding:0 8px;color:#fff;white-space:nowrap;font-size:.95em}
+.b-blue{background:#4696ff}.b-green{background:#3fb766}.b-gray{background:#787890}.b-orange{background:#ff8c3c}.b-teal{background:#4fa98a}
+.k{font-weight:800;border:2px solid var(--edge);border-radius:8px;padding:0 6px;white-space:nowrap;background:var(--bg)}
+table{border-collapse:collapse;width:100%;background:var(--card);border-radius:16px;overflow:hidden}
+th,td{text-align:left;padding:12px 14px;border-bottom:2px solid color-mix(in srgb,var(--edge) 40%,transparent);vertical-align:top}
+th{font-weight:800;background:color-mix(in srgb,var(--edge) 35%,var(--card))}
+.note{border-left:6px solid var(--accent);padding:4px 0 4px 14px;margin:14px 0 0;color:var(--sub);font-size:16px}
+.parent{background:var(--card);border:4px solid var(--edge);border-radius:22px;padding:18px 22px}
+footer{background:#1d2440;color:#c9d5ee;font-size:14px}
+@media(max-width:900px){.hero .top{grid-template-columns:minmax(0,1fr)}.modes,.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.modes,.g2,.g3{grid-template-columns:minmax(0,1fr)}table{font-size:15px}th,td{padding:8px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:2px solid var(--edge)}.stack td{display:block;border:0;padding:3px 10px}.stack td:first-child{font-weight:800}}
+@media print{.jump,.monsters{display:none}.hero{background:none}.band{padding:16px 0}section{break-inside:avoid-page}.shot{box-shadow:none}}
+@media(prefers-reduced-motion:no-preference){.monsters img{animation:bob 3s ease-in-out infinite}}
+@keyframes bob{50%{transform:translateY(5%)}}
+</style>
+</head>
+<body>
+
+<header class="band hero">
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>えいけん5級<br>モンスターアイランド<br>あそびかたガイド</h1>
+        <p class="lead">英検5級の英語の問題にこたえて、モンスターをたおすゲームです。はじめて Roblox を使う人でも、このページを見ながら遊べます。</p>
+        <div class="facts"><span>問題 約480問</span><span>課金なし</span><span>日本語の解説つき</span></div>
+        <nav class="jump" aria-label="このページの目次">
+          <a href="#start">はじめる前に</a><a href="#home">ホーム画面</a><a href="#battle">バトル</a><a href="#reward">ごほうび</a><a href="#walk">島をあるく</a><a href="#help">こまったら</a>
+        </nav>
+      </div>
+      <img class="shot" src="thumbnail_2_battle.png" alt="バトル画面。4つのこたえから正解をえらぶと「しょうり！」と出る" width="1920" height="1080">
+    </div>
+    <div class="monsters"><img src="monsters.png" alt="6体のモンスター" width="1560" height="300"></div>
+  </div>
+</header>
+
+<section class="band sea" id="start">
+  <div class="wrap">
+    <h2>はじめる前に <span class="who">おうちの方といっしょに</span></h2>
+    <ol class="steps">
+      <li><span class="n">1</span><div><h3>Roblox アプリを入れる</h3><p>タブレット・スマホは App Store か Google Play で「Roblox」をさがしてインストール。パソコンは Roblox の公式サイトからアプリをダウンロードします。</p></div></li>
+      <li><span class="n">2</span><div><h3>アカウントを作る</h3><p>誕生日は正しく入れてください。年れいに合わせて、Roblox が安全な設定にしてくれます。チャットや遊ぶ時間は、Roblox の保護者向け設定であとから決められます。</p></div></li>
+      <li><span class="n">3</span><div><h3>ゲームを開く</h3><p>送られてきたゲームのリンクを開くか、Roblox アプリの通知から開きます。緑色の「▶」（プレイ）ボタンを押すとはじまります。2回目からは、ホーム画面の「最近遊んだゲーム」から開けます。</p></div></li>
+    </ol>
+  </div>
+</section>
+
+<section class="band" id="home">
+  <div class="wrap">
+    <h2><span class="num">1</span>ホーム画面</h2>
+    <div class="grid g2">
+      <div>
+        <p>ゲームがはじまると、この画面が出るよ。</p>
+        <ul>
+          <li><b>右上の 🪙</b>：もっている コインの数</li>
+          <li><b>🏅 ランク</b>：せいかいした数で ランクが上がるよ</li>
+          <li><b>🎁 きょうの もくひょう</b>：1日20問とくと、たからばこが もらえるよ</li>
+          <li><b>モンスターのカード（6まい）</b>：タップすると バトルが はじまるよ</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>ホーム画面の下のボタン</h3>
+        <ul>
+          <li><span class="btn b-orange">🛒 ペットショップ</span> コインでペットを買う</li>
+          <li><span class="btn b-orange">🏅 バッジ</span> あつめたバッジを見る</li>
+          <li><span class="btn b-teal">🔊 よみあげ</span> 英語を読む声の ON / OFF</li>
+        </ul>
+      </div>
+    </div>
+    <h3 style="margin-top:18px">6つのモード</h3>
+    <div class="modes" id="modes"></div>
+  </div>
+</section>
+
+<section class="band sea" id="battle">
+  <div class="wrap">
+    <h2><span class="num">2</span>バトルのしかた</h2>
+    <div class="grid g2">
+      <div class="card">
+        <h3>4つのこたえから えらぶ問題</h3>
+        <ul>
+          <li><b>4つのこたえから 1つをタップ</b>してね。</li>
+          <li>せいかいすると モンスターに こうげき！ 上の <b>HP</b> が へっていくよ。</li>
+          <li><b>7わり せいかい</b>すると、モンスターを たおせるよ。</li>
+          <li>つづけて せいかいすると「コンボ」。3れんぞくからは「クリティカル」！</li>
+          <li>まちがえても だいじょうぶ。こたえと <b>💡ヒント</b> を読んでから <span class="btn b-blue">つぎへ ▶</span> を押してね。</li>
+          <li><span class="btn b-teal">🔊</span> を押すと 英語を読んでくれるよ（ボタンが出ないときは 使えないよ）。</li>
+          <li>やめたいときは 右上の <span class="btn b-gray">🏃 にげる</span>。</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>ならべかえの問題</h3>
+        <ol>
+          <li>下の ことばを、文の はじめから じゅんばんに タップするよ。</li>
+          <li>まちがえたら、上に ならんだ ことばを タップすると もどせるよ。<span class="btn b-gray">↺ やりなおし</span> で ぜんぶ もどせるよ。</li>
+          <li>ぜんぶ ならべたら <span class="btn b-green">こたえあわせ ✔</span> を押してね。</li>
+        </ol>
+        <h3 style="margin-top:14px">けっか画面</h3>
+        <ul>
+          <li>★の数で がんばりが わかるよ。ぜんもん せいかいなら ★3！</li>
+          <li><span class="btn b-green">🔁 もういちど</span> で同じモンスターに もう一度。<span class="btn b-blue">🏠 ホームへ</span> で もどるよ。</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="reward">
+  <div class="wrap">
+    <h2><span class="num">3</span>ごほうび</h2>
+    <div class="grid g2">
+      <img class="shot" src="thumbnail_3_features.png" alt="ペットショップとバッジの紹介画面" width="1920" height="1080" loading="lazy">
+      <div>
+        <ul>
+          <li><b>🪙 コイン</b>：1問せいかいで 10コイン。5れんぞく、しょうり、★3 でボーナスもあるよ。</li>
+          <li><b>🛒 ペットショップ</b>：コインで ペットが 買えるよ（8しゅるい）。買ったペットは いっしょに ついてくるよ。もっているペットは「つれていく」で えらべるよ。</li>
+          <li><b>🏅 バッジ</b>：「10れんぞく」や「パーフェクト」などで もらえるよ。ぜんぶで13しゅるい。</li>
+          <li><b>ランク</b>：自分の あたまの上に 出るよ。「えいごのたまご」から「レジェンド」まで 8だんかい。</li>
+          <li><b>🎁 たからばこ</b>：1日20問とくと もらえるよ。</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band sea" id="walk">
+  <div class="wrap grid g2">
+    <div>
+      <h2><span class="num">4</span>島を あるいてみよう</h2>
+      <p>ホーム画面の右上の <span class="btn b-gray">✕</span> を押すと、島を あるけるよ。べんきょうに もどるときは、画面の下の <span class="btn b-orange">⚔️ バトルにいく！</span> を押してね。</p>
+      <p>島には 6体の モンスターの 像が あるよ。<b>像の 下の 台に のると、その モンスターと バトルが はじまるよ。</b></p>
+      <table>
+        <thead><tr><th>きかい</th><th>うごく</th><th>ジャンプ</th></tr></thead>
+        <tbody>
+          <tr><td>パソコン</td><td><span class="k">W</span><span class="k">A</span><span class="k">S</span><span class="k">D</span> か やじるしキー</td><td><span class="k">スペース</span></td></tr>
+          <tr><td>タブレット・スマホ</td><td>左下を ゆびで なぞる</td><td>右下の ボタン</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <h2><span class="num">5</span>おわりかた</h2>
+      <ul>
+        <li>左上の Roblox マークを押して、メニューから ゲームを ぬけるよ。</li>
+        <li>パソコンなら <span class="k">Esc</span> キーでも メニューが ひらくよ。</li>
+        <li>コインや ペットは 自動で ほぞんされるよ。</li>
+      </ul>
+      <p class="note">Roblox のメニューの名前は、アプリのバージョンによって少しちがうことがあります。</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="help">
+  <div class="wrap">
+    <h2>こまったときは</h2>
+    <table class="stack">
+      <thead><tr><th>こまったこと</th><th>どうする？</th></tr></thead>
+      <tbody id="faq"></tbody>
+    </table>
+    <div class="parent" style="margin-top:22px">
+      <h3>おうちの方へ</h3>
+      <p style="margin:0">1日20問（たからばこが出る量）が ちょうどよい目安です。「きょうは何のモンスターをたおした？」と声をかけると続けやすくなります。「にがて ふくしゅう」の数がへっていたら、それが成長のしるしです。</p>
+    </div>
+  </div>
+</section>
+
+<footer class="band"><div class="wrap">えいけん5級 モンスターアイランド ／ 英検®は、公益財団法人 日本英語検定協会の登録商標です。このゲームは、公益財団法人 日本英語検定協会の承認や推奨、その他の検討を受けたものではありません。</div></footer>
+
+<script>
+{
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const modes = [
+    {m:0, h:"🍎 たんご", d:"ことばの いみ（10問）"},
+    {m:1, h:"✏️ ぶんぽう", d:"( ) に入る ことば（10問）"},
+    {m:2, h:"💬 かいわ", d:"会話の こたえ（10問）"},
+    {m:3, h:"🧩 ならべかえ", d:"ことばを ならべて 文をつくる（5問）"},
+    {m:5, h:"🏆 もぎテスト", d:"ぜんぶ まぜて 20問"},
+    {m:4, h:"🔁 にがて ふくしゅう", d:"まちがえた問題に もう一度"},
+  ];
+  document.getElementById("modes").innerHTML = modes.map(x => `
+    <div class="mode"><div class="mon" style="background-position:${x.m * 20}% 0" role="img" aria-label="モンスター"></div>
+      <div><b>${esc(x.h)}</b><span>${esc(x.d)}</span></div></div>`).join("");
+
+  const faq = [
+    ["画面が小さい、見にくい", "タブレットを横向きにしてみてね。画面に合わせて大きさが かわるよ。"],
+    ["🔊ボタンがない", "その きかいでは 読み上げが 使えないよ。問題は そのまま とけるよ。"],
+    ["「にがて問題は まだ ないよ」と出る", "まちがえた問題が ない しるしだよ。ほかの モンスターと たたかってみてね。"],
+    ["バトルが はじまらない", "画面の上に 出る メッセージを 見てね。「じゅんび ちゅう」なら すこし まってから、「はじめられなかった」なら もういちど おしてね。なおらない ときは ゲームを ぬけて 入りなおしてね。"],
+    ["チャットが 出てこない", "べんきょう画面を ひらいている間は チャットを かくしているよ。右上の ✕ で とじると 使えるよ。"],
+    ["ホーム画面が 消えた", "画面の下の「⚔️ バトルにいく！」を押すと 出てくるよ。"],
+    ["コインが へっている気がする", "ペットを 買うと コインを 使うよ。"],
+  ];
+  document.getElementById("faq").innerHTML = faq.map(r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join("");
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+.DS_Store
+.claude/
+.env
+*.log
+__pycache__/
+*.rbxl.lock
+*.rbxlx.lock
+sumo/voice/irodori/try/log.txt

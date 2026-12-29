@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>尻相撲 メイキング記録</title>
+<meta name="claude:search" content="息子がChatGPTで背景を変えて遊んだDummy 13の写真から始まり、36枚の写真で3DGS動画を作り、Robloxの尻相撲ゲーム（Shiri Zumo）を公開して更新するまでのメイキング記録。物語、カメラ位置、3DGS、Roblox、音、倫理の6つのタブに分かれる。技術解説は図解つきで、写真のカメラ位置の計算（SfM、三角測量、再投影誤差、PnP）、3DGSの粒と学習、Robloxのサーバーと画面の役割、バランスの計算、溶岩、保存、行司の声のしくみを説明する。音の章では、足踏みと手拍子の変化、響きの層、加速、行司の声の候補と仕上げを、その場で聞き比べられる。課金やくじ、年齢区分、個人情報、著作権など、Robloxでゲームを作る倫理の章もある。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Shippori+Mincho:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#120806;--hot:#d9420b;--glow:#ff9a3c;--ink:#fdeee2;--dim:#d3b3a1;--blue:#2450c8;--yellow:#f2cf3f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/2 "Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;overflow-x:clip;line-break:strict}
+h1,h2,.shout,.n{font-family:"Dela Gothic One","Hiragino Sans",sans-serif;font-weight:400;line-height:1.25;margin:0;text-wrap:balance}
+p{margin:0 0 1.1em;max-width:36em}p:last-child{margin-bottom:0}
+img,video{display:block;width:100%}
+.w{max-width:1160px;margin:0 auto;padding:0 max(5vw,18px)}
+header{position:relative;min-height:min(92vh,860px);display:flex;align-items:flex-end;overflow:hidden}
+header video{position:absolute;inset:0;height:100%;object-fit:cover}
+header::after{content:"";position:absolute;inset:0;background:linear-gradient(#12080600 30%,#120806 96%)}
+header .w{position:relative;z-index:1;width:100%;padding-bottom:44px}
+h1{font-size:clamp(2.1rem,6.4vw,4.6rem)}
+header p{font-size:clamp(1.05rem,2vw,1.3rem);margin:18px 0 22px}
+button{font:400 1rem/1 "Dela Gothic One",sans-serif;min-height:48px;padding:0 24px;border:0;border-radius:4px;background:var(--glow);color:#2a0c02;cursor:pointer}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+section{padding:clamp(56px,8vw,112px) 0}
+h2{font-size:clamp(1.7rem,4.6vw,3.2rem);margin-bottom:28px}
+time{display:block;color:var(--glow);font-weight:800;font-size:1.05rem;margin-bottom:6px}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,5vw,72px);align-items:center}
+.fire{background:var(--hot);color:#fff}.fire time{color:#ffe0a8}
+.blue{background:var(--blue);color:#fff}.blue time{color:#ffe487}
+.gold{background:var(--yellow);color:#1c1204}.gold time{color:#8a2a00}
+.shout{font-size:clamp(1.5rem,4.2vw,2.9rem);max-width:none;margin:0 0 .7em}
+.n{font-size:clamp(4rem,15vw,10.5rem);line-height:.95}
+.n small{font-size:.28em;margin-left:.1em}
+.film{display:grid;grid-template-columns:repeat(3,1fr);gap:26px 18px;margin-top:40px}
+figure{margin:0}.film img{aspect-ratio:1.94;object-fit:cover}
+figcaption{margin-top:10px;line-height:1.7}figcaption b{font-weight:800;display:block}
+.rows{list-style:none;margin:30px 0 0;padding:0}
+.rows li{display:grid;grid-template-columns:minmax(0,15em) 1fr 3.4em;gap:4px 18px;align-items:center;padding:9px 0;line-height:1.5}
+.rows i{display:block;height:26px;background:#1c1204;min-width:2px}.rows .top i{background:#c8310a}
+.rows strong{font:400 1.3rem/1 "Dela Gothic One",sans-serif;text-align:right}
+.cool i{background:#fff}
+.beat{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:36px 0;text-align:center}
+.beat span{font:400 clamp(1.3rem,6vw,4rem)/1 "Dela Gothic One",sans-serif;padding:.55em 0;background:#7c1f02}
+.beat span:nth-child(3){background:#fff;color:var(--hot)}.beat span:nth-child(4){background:none;border:2px solid #7c1f02}
+.small{font-size:.95rem;line-height:1.8}
+.dim{color:var(--dim)}
+dl{display:grid;grid-template-columns:5.2em 1fr;gap:0;margin:0;border-top:1px solid #57281a}
+dt,dd{margin:0;padding:13px 0;border-bottom:1px solid #57281a;line-height:1.65}dt{color:var(--glow);font-weight:800}
+.end{text-align:center;padding-bottom:clamp(70px,10vw,140px)}.end p{margin-inline:auto}
+.tempo{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;align-items:end;margin-top:44px;text-align:center;line-height:1.5}
+.tempo span{display:block;min-height:3em}.tempo i{display:block;background:#fff;margin-bottom:10px}.tempo div:last-child i{background:#ffe487}.tempo b{display:block;font:400 clamp(1.2rem,4vw,2.4rem)/1.2 "Dela Gothic One",sans-serif}
+.three{grid-template-columns:repeat(3,1fr)}.three i{background:#1c1204!important}.three span{min-height:0}
+.links{display:flex;flex-wrap:wrap;gap:18px 32px;justify-content:center;align-items:center;margin-top:40px}
+.links a{background:#fff;color:#a02c05;font:400 1.1rem/1 "Dela Gothic One",sans-serif;padding:20px 30px;border-radius:4px;text-decoration:none}.links a:focus-visible{outline:3px solid #ffe0a8;outline-offset:3px}
+.links span{text-align:left;line-height:1.6}.links b{display:block;font-weight:800;font-size:1.15rem}
+.links.top{justify-content:flex-start;gap:12px;margin:0}.links.top a{font-size:1rem;padding:16px 22px}section[id] .links{justify-content:flex-start}
+.src a{color:inherit}
+.tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:2px solid var(--hot)}
+.tabs .w{display:flex;gap:4px}
+.tabs button{flex:1;padding:0 4px;min-height:58px;border-radius:0;background:none;color:var(--ink);font:700 clamp(.95rem,1.9vw,1.15rem)/1.2 "Hiragino Sans","Yu Gothic",sans-serif}
+.tabs button[aria-selected=true]{background:var(--hot);color:#fff}
+.tabs button:focus-visible{outline-offset:-4px}
+.next{margin-top:44px}.gold .next{background:#1c1204;color:#fff}.fire .next{background:#1c1204;color:#fff}
+h3{font-size:1.35rem;font-weight:800;line-height:1.5;margin:0 0 .5em}
+.t{margin-top:clamp(44px,6vw,76px)}.t.g{align-items:start}
+.t svg{display:block;width:100%;max-width:560px;height:auto;margin:0 auto;font:500 13px "Hiragino Sans","Yu Gothic",sans-serif}
+.t figcaption{max-width:36em;margin-inline:auto}
+.steps{margin:0;padding:0;list-style:none;counter-reset:s}.steps li{counter-increment:s;position:relative;padding-left:3.2rem}.steps li+li{margin-top:2em}
+.steps li::before{content:counter(s);position:absolute;left:0;top:-.1em;font:400 2rem/1.2 "Dela Gothic One",sans-serif;color:var(--glow)}
+.kv{grid-template-columns:minmax(7em,11em) 1fr;border-color:currentColor}.kv dt{color:inherit;padding-right:14px}.kv dt,.kv dd{border-color:color-mix(in srgb,currentColor 35%,transparent)}
+.src{font-size:.95rem;line-height:1.9;margin-top:36px;max-width:none}
+@media(max-width:760px){.links span{text-align:center}.g{grid-template-columns:1fr}.film{grid-template-columns:1fr 1fr}.rows li{grid-template-columns:1fr 3.4em}.rows li>span{grid-column:1/-1}header{min-height:80vh}}
+.clips{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:22px}.three3{grid-template-columns:repeat(3,1fr)}.two2{grid-template-columns:repeat(2,1fr)}.one{grid-template-columns:1fr}
+.clip{display:flex;flex-direction:column;justify-content:flex-start;min-height:0;padding:16px 16px 18px;text-align:left;background:#5c1702;color:#fff;font:500 .95rem/1.65 "Shippori Mincho","Hiragino Mincho ProN",serif}
+.clip b{display:flex;justify-content:space-between;gap:10px;font:700 1.05rem/1.4 "Hiragino Sans","Yu Gothic",sans-serif}
+.clip b::after{content:"▶";flex:none}.clip.on b::after{content:"■"}.clip.on{background:#2a0c02}
+.wave{display:flex;align-items:center;gap:2px;height:56px;margin:12px 0}.wave i{flex:1;min-height:3px;background:#fff;opacity:.4;border-radius:1px}.wave .p{opacity:1;background:var(--yellow)}
+@media(max-width:1000px){.clips{grid-template-columns:1fr 1fr}.one{grid-template-columns:1fr}}@media(max-width:620px){.clips{grid-template-columns:1fr}.tabs .w{padding:0 6px;gap:0}}
+</style></head><body>
+<header><video id="v" src="arena.mp4" poster="poster.jpg" muted loop playsinline preload="metadata" aria-label="溶岩の闘技場で向かい合う青と黄色の人形の動画"></video>
+<div class="w"><h1>尻に、すべてを懸けた朝。</h1>
+<p>机の上の人形が、灼熱の闘技場に立つまで。<br>尻相撲 メイキング記録、6時間を超える激闘。</p>
+<div class="links top"><button id="b" type="button">ドン・ドン・パッを響かせる</button><a href="https://www.roblox.com/games/114638467675646/Shiri-Zumo" target="_blank" rel="noopener">Robloxで遊ぶ</a><a href="https://claude.ai/artifact/Vvq4iEULPb1kUj1mPqzUhW" target="_blank" rel="noopener">説明書を読む</a></div></div></header>
+<div class="tabs" id="tabs"><div class="w" role="tablist" aria-label="メイキング記録の章"></div></div>
+
+<section class="gold"><div class="w g"><div>
+<time>序章</time><h2>すべては、<br>1枚の画像から</h2>
+<p>3Dプリンターが、一層、また一層と積み上げた。生まれたのは、関節の動くアクションフィギュア「Dummy 13」。青と黄色、2体の戦士である。</p>
+<p>舞台は、ただの箱の上。向かい合わせて、写真を1枚。それを息子が、ChatGPTで背景を変えて遊んでいた。壁は消え、床は消え、現れたのは、燃えさかる溶岩と、大観衆の闘技場。</p>
+<p class="shout">ただの遊びが、火をつけた。</p>
+<p>企画書はない。会議もない。あったのは、息子の遊び心ひとつ。この1枚がなければ、尻相撲の物語は始まらなかった。</p></div>
+<figure><img src="origin.jpg" alt="溶岩に囲まれた闘技場の白い台の上で、黄色い人形と青い人形が向かい合う画像"><figcaption>始まりの1枚。3Dプリンターで作ったDummy 13の写真を、息子がChatGPTで闘技場に変えた。</figcaption></figure></div></section>
+
+<section><div class="w g"><div>
+<time>2026年12月29日 9時12分</time><h2>そして、36枚の写真が届いた</h2>
+<p>2体のDummy 13を、ぐるりと囲むように撮った36枚の写真。届いた問いは、ひとつだけだった。</p>
+<p class="shout">「3次元空間を表現する動画にできる？」</p>
+<p>使うのは3DGS。写真から、無数の光の粒で空間そのものを組み上げる技術である。舞台に選ばれたのは、あの1枚と同じ、溶岩の闘技場。もう、誰にも止められない。</p></div>
+<div><p class="n">36<small>枚</small></p><p class="dim">相棒は、メモリ8GBのM1 Mac。この技術の世界では、竹やりに近い。</p></div></div></section>
+
+<section class="blue"><div class="w g"><div><time>9時46分</time><h2>消えた背中</h2>
+<p>途中経過を見て、息をのんだ。正面は美しい。だが黄色い人形の背中が、溶けていた。</p>
+<p>36枚のうち3枚、背中側を写した写真だけ、どこから撮ったのかが割り出せていなかったのだ。AIで「それらしく」描き足す道もあった。だが、選ばなかった。</p></div>
+<div><p class="shout">本物の写真が、ここにあるのだから。</p>
+<p>途中まで育った立体を写真に重ね、ずれを詰め、撮影位置を逆算する。答えの分かる写真で試すと、誤差はわずか1〜2ピクセル。3枚は、帰ってきた。</p>
+<p>36枚、全員集合。7,000ステップの学習を、もう一度最初から。10時24分、20秒の動画が完成した。</p></div></div></section>
+
+<section><div class="w"><time>10時03分</time><h2>「尻相撲ゲームの試作を作って」</h2>
+<div class="g"><div><p>動画の完成を待たずに、運命の一言が放たれていた。人形が、戦う。しかも、尻で。</p>
+<p>戦いの前には握手を。画面と声は英語で。そして「溶岩に落としたらまずい気がする」という優しさが、闘技場にふかふかの青いマットを敷いた。この戦場では、誰も傷つかない。</p></div>
+<div><p>だが10時31分、惨劇が起きる。作業中のアプリが突然終了。動画を生んだ学習データは、一時フォルダもろとも消えた。</p>
+<p>残ったのは、書き出し済みの動画だけ。それで十分だった。前へ進む理由としては。</p></div></div></div></section>
+
+<section class="fire"><div class="w"><time>10時41分</time><h2>音は、たった3つでいい</h2>
+<p>飾りはいらない。足踏み2回、手拍子1回。ただそれだけ。</p>
+<div class="beat" aria-label="ドン、ドン、パッ、休み"><span>ドン</span><span>ドン</span><span>パッ</span><span>…</span></div>
+<div class="g"><div><p>「重厚感・迫力がない」。1打を約500人分に増やした。</p><p>「もっと重く」。闘技場ごと揺れる地響きを重ねた。</p><p>「人間の手のリアルな拍手音に」。手のひらが当たる一瞬から作り直した。</p><p>「何万人の大勢の人によって作られる重い音がいい」。</p></div>
+<div><p class="n" style="font-size:clamp(3.4rem,8vw,6.2rem)">5万<small>人</small></p><p>足踏み3万人、手拍子2万人。録音は使っていない。すべて計算で生まれた群衆が、大地を打つ。ひとつだけ告白すると、作り手のAIは、この音を一度も聴けていない。頼れたのは、波形の数字と、あなたの耳だけだった。</p></div></div>
+<button class="next" type="button" data-go="sound">4つの版を聞き比べる</button></div></section>
+
+<section><div class="w"><time>10時34分 から 11時25分</time><h2>溶岩よ、なぜおまえは黄色いのか</h2>
+<p>最初の試作に、溶岩は見えなかった。人形は箱だった。「リアリティがなくなっている」。返す言葉もない。そこから、溶岩との長い戦いが始まった。</p>
+<div class="film" id="film"></div></div></section>
+
+<section class="gold"><div class="w"><time>10時48分</time><h2>名前をめぐる、静かな戦争</h2>
+<div class="g"><div><p>最初の名は Booty Sumo。勢いはある。ありすぎた。子どもの多いRobloxで、審査に止められるおそれがあった。</p><p>次の案は Siri Zumou。今度は、世界一有名な音声アシスタントが振り返ってしまう。</p></div>
+<div><p class="shout">h を、ひとつ。</p><p>Shiri Zumo。たった1文字が、尻相撲を尻相撲にした。Robloxの舞台では、今もこの名で戦っている。</p></div></div></div></section>
+
+<section><div class="w"><time>11時13分</time><h2>完成。そして、全否定。</h2>
+<div class="g"><div><p>溶岩は燃え、観客は吠え、握手から決着まで動く。勝った、と思った。そこへ届いた一文が、すべてをひっくり返す。</p>
+<p class="shout">「今のゲームはパワー勝負になっている」</p>
+<p>その通りだった。本物の尻相撲は、もっと足もとが小さい。左右に、後ろに、ひらりとかわす。力ではない。バランスとタイミングの勝負なのだ。</p>
+<p>長押しで力をためる仕組みは捨てた。広い台も捨てた。残したのは、2人がやっと立てる丸い台、ひとつ。</p></div>
+<figure><img src="wobble.jpg" alt="小さな丸い台の上で、青い人形が大きくよろけて腕を振り回している"><figcaption>足は動かせない。かたむいた体を、戻せるか。</figcaption></figure></div></div></section>
+
+<section class="gold"><div class="w"><h2>押すな。引け。そして、押せ。</h2>
+<div class="g"><div><p>相手が押す瞬間、すっと引く。支えを失った相手がよろける。そこへ、押し返す。許された時間は、約0.7秒。</p>
+<p>大きくかわせば当たらない。だが、大きすぎれば自分が落ちる。0.4秒かたむけ続けて立て直さないと、22%が自滅した。0.6秒なら76%。欲ばりは、マットに沈む。</p></div>
+<figure><img src="dodge.jpg" alt="引いてかわした青い人形と、空振りしてよろける黄色い人形。DODGED! PUSH NOW!の文字"><figcaption>実際のゲーム画面。決まった瞬間。</figcaption></figure></div>
+<ul class="rows" id="rows"></ul>
+<p class="small" style="margin-top:18px">人のように0.25秒遅れて反応する計算上の選手が、CPUと300本ずつ戦ったときの勝率。連打は、もう通用しない。</p></div></section>
+
+<section class="blue"><div class="w"><time>11時29分</time><h2>鼓動よ、速くなれ</h2>
+<div class="g"><div><p>最後の一手は、リズムだった。「最初はゆっくりなテンポから、どんどん速くなってくるとさらに高揚感が上がる」。</p>
+<p>はじめは、決着に近づくほど速くした。だが、すぐに待ったがかかる。盛り上げるべきは決着ではない。握手から、始まりの合図までだ。</p></div>
+<div><p class="shout">高まりきった瞬間に、戦いが始まる。</p><p>静かな握手は、毎分60拍。背中を合わせるころには100を超え、「Hakkeyoi! Nokotta!」で156拍。そのまま、決着まで一度もゆるめない。</p></div></div>
+<div class="tempo" id="tempo"></div></div></section>
+
+<section><div class="w g"><div><h2>静かなる証明</h2>
+<p>青と黄、どちらかが有利ではいけない。CPUどうしを3,000本戦わせた。はじめは黄色がわずかに勝ちすぎていた。原因は、計算する順番。毎回くじ引きに変えた。</p>
+<p>1,495勝、対、1,505勝。もはや、言い訳はできない。</p></div>
+<dl><dt>9:12</dt><dd>36枚の写真が届く</dd><dt>9:59</dt><dd>失われた3枚の撮影位置を特定、学習し直し</dd><dt>10:24</dt><dd>3DGS動画が完成</dd><dt>10:31</dt><dd>アプリが突然終了、学習データが消える</dd><dt>10:47</dt><dd>最初の試作と説明書が完成</dd><dt>11:04</dt><dd>5万人の「ドン・ドン・パッ」が完成</dd><dt>11:12</dt><dd>動画と同じ溶岩にたどり着く</dd><dt>11:13</dt><dd>「違和感がある」。ルールを作り直す</dd><dt>11:25</dt><dd>新しい尻相撲が動く</dd><dt>11:33</dt><dd>握手から合図へ加速するリズムを、実際の画面で確認</dd></dl></div></section>
+
+<section class="fire"><div class="w"><time>12時19分</time><h2>門が、開く</h2>
+<div class="g"><div><p>公開の前に立ちはだかったのは、強敵ではなく、1枚の保存画面だった。押しても、打っても、反応しない。Studioを閉じ、開き直し、もう一度。</p>
+<p>名前、説明文、年齢の区分。ひとつずつ確かめ、最後の問いに、答えが返る。</p>
+<p class="shout">「全体公開してよい」</p></div>
+<div><p>写真が届いて、3時間と7分。机の上の人形は、本当に世界へ出た。</p>
+<p>ただし、新しいゲームの門は、まだ半分しか開かない。Robloxの決まりで、今遊べるのは16歳以上。子どもの昔遊びが、大人から広まっていく。</p></div></div></div></section>
+
+<section><div class="w"><time>12時38分</time><h2>凍りついた画面</h2>
+<div class="g"><div><p>次は、紹介動画だ。録画の準備に入ったその瞬間、画面が暗く沈み、何も動かせなくなった。</p>
+<p class="shout">「画面がフリーズしている」</p>
+<p>犯人は、作り手のAIだった。録画の範囲を選ぶ間、画面が暗くなって動かなくなる。それを、ひとことも告げていなかったのだ。画面は、すぐに持ち主へ返された。</p></div>
+<div><p>ならば、最初に作った溶岩の動画を。送信ボタンの一歩手前で、公式の決まりに目が留まる。紹介に使えるのは、実際のゲームの映像だけ。</p>
+<p>最初に生まれた動画は、紹介ページに立てなかった。だが消えてはいない。このページのいちばん上で、今も燃えている。</p></div></div></div></section>
+
+<section class="gold"><div class="w"><time>12時50分</time><h2>勝者には、メダルを</h2>
+<div class="g"><div><p>勝てば何かがもらえる。戦うほど、技が身につく。ふくらむ構想に、一本の線が引かれた。</p>
+<p class="shout">「ギャンブル性がないようにする」</p>
+<p>賭けない。引かせない。奪わない。勝てば決まった枚数のメダル、それだけ。王冠をかぶっても、強さは1ミリも変わらない。</p></div>
+<figure><img src="crown.jpg" alt="金色の王冠をかぶった青い人形が、黄色い人形と向かい合っている"><figcaption>メダル20枚の王冠。強くはならない。だが、誇らしい。</figcaption></figure></div></div></section>
+
+<section class="blue"><div class="w"><h2>強すぎる幻、弱すぎる嵐</h2>
+<div class="g"><div><p>必殺技は3つ。倒れかけた体を起こすSTEADY。押すふりで惑わすPHANTOM。横への逃げ道をふさぐSWEEP。</p>
+<p>だが、同じ腕前どうしで戦わせると、つりあいは崩れていた。幻は勝ちすぎ、嵐は使うほど負けた。幻を削り、嵐を研ぐ。必殺技は、必勝技であってはならない。</p>
+<ul class="rows cool" id="moves"></ul>
+<p class="small" style="margin-top:18px">技のない同じ腕前の相手と、計算上で500本ずつ戦ったときの勝率。技なしどうしは46%。</p></div>
+<figure><img src="gear.jpg" alt="サングラス、ベルト、金の手、まげを付けた青い人形が、黄色い人形と背中合わせに立つ"><figcaption>アイテムを身につけた青。中身は、いつもと同じ強さ。</figcaption></figure></div></div></section>
+
+<section><div class="w g"><div><time>13時02分</time><h2>そして、記録は残った</h2>
+<p>更新版、公開。本番の台に立ち、戦い、そして負けた。いったん門を出て、もう一度くぐる。</p>
+<p class="shout">BATTLES 3</p>
+<p>戦った数も、覚えたばかりのSTEADYも、そこにあった。負けた試合さえ、無駄にはならない。</p></div>
+<dl><dt>11:54</dt><dd>Robloxに初めて保存</dd><dt>12:19</dt><dd>尻相撲を全体公開</dd><dt>12:38</dt><dd>画面が固まり、録画を中止</dd><dt>12:50</dt><dd>メダル、お店、必殺技がそろう</dd><dt>12:54</dt><dd>実際の画面で、お店と技を確認</dd><dt>12:58</dt><dd>1つの部屋を50人から6人に</dd><dt>13:02</dt><dd>更新版を公開</dd></dl></div></section>
+
+<section class="gold"><div class="w"><time>13時17分</time><h2>努力の数だけ、強くなれる</h2>
+<div class="g"><div><p>公開から、わずか15分。戦いを終えたはずの作業場に、新しい一言が落ちてきた。</p>
+<p class="shout">「勝負した数だけ<br>ポイントが上がって」</p>
+<p>それまで必殺技は、決まった順番で勝手に身につくものだった。これからは違う。戦い抜いた者に、1ポイント。勝者にも、敗者にも、同じ1ポイント。</p></div>
+<div><p>何を先に手にするかは、自分で決める。守りのSTEADYか、逃げ道をふさぐSWEEPか、それとも、耐えて待ってPHANTOMか。</p>
+<p>どの道を選んでも、15試合ですべてがそろう。15回続けて負けても、だ。倒れた数が、そのまま力になる。</p>
+<p>ただし、腕力は1ミリも増えない。増えるのは、選べる作戦だけ。最後にものを言うのは、やはり、バランスとタイミングである。</p></div></div>
+<div class="tempo three" id="points"></div>
+<p class="small" style="margin-top:18px">必殺技との交換に必要なポイント。このしくみは、15時56分の更新で本番の台に上がった。</p></div></section>
+
+<section><div class="w"><time>14時54分</time><h2>命を懸けた、ひと声</h2>
+<div class="g"><div><p>合図の声に、待ったがかかった。英語の合成音声が読む「Hakkeyoi! Nokotta!」は、どう聞いても行司ではなかった。</p>
+<p class="shout">「誤審があれば、<br>死んでわびるくらい」</p>
+<p>行司は、脇差を携えて土俵に立つ。その覚悟を、声にしてほしい。突きつけられたのは、発音の直しではなく、生きざまだった。</p></div>
+<div><p>最初は、波形を計算だけで組み立てた。言葉の形はできた。だが、人の声には遠い。そこで、以前の作品で使った日本語の音声合成、Irodori TTSを呼び戻す。</p>
+<p>渡したのは、人物像を書いた文章だけ。「腹の底から響く、太く重い声。厳かで気迫に満ち、短く力強く言い切る」。生まれた13の声から3つを残し、人間が耳で選んだ。選ばれたのは、重い声。</p>
+<p>「見合うて」は、8回作っても言葉がくずれた。だから「見合って、見合って」に変えた。無理に言わせるより、届く言葉を選んだのである。</p></div></div>
+<figure style="margin-top:40px"><audio controls preload="none" src="gyoji.mp3" style="width:100%;max-width:560px;display:block" aria-label="行司の4つの掛け声"></audio><figcaption>完成した4つの掛け声（14秒）。AIで作った架空の行司で、実在の人の声ではない。</figcaption></figure>
+<p class="small dim" style="margin-top:18px">15時56分、更新版を公開。この声が、本番の土俵に響く。</p>
+<button class="next" type="button" data-go="sound">選ばれなかった声も聞く</button></div></section>
+
+<section class="gold"><div class="w"><time>22時30分</time><h2>シリズモとは、何者か</h2>
+<div class="g"><div><p>異変は、昼から始まっていた。日本語の画面にだけ、名づけた覚えのない名前が立っている。</p>
+<p class="shout">「Shiri Zumoが<br>シリズモになった」</p>
+<p>13時13分、本当の名を取り戻そうと「尻相撲」を届け出る。返ってきたのは、内容規制の知らせ。退けられた名は、二度と送らなかった。そして夜。スマホの画面に、シリズモはまだいた。</p></div>
+<div><p>設定の奥で見つかったのは、空っぽの欄だった。日本語の名前も、説明文も、だれも書いていない。その空白を、Robloxが自動の訳で埋めていたらしい。</p>
+<p>ならば、自分の手で埋める。「Shiri Zumo」。1回目、保存できない。2回目も、はね返される。3回目、ついに通った。</p>
+<p>説明文も書き直した。自動の訳では「CPUが介入します」。物々しい。今は「CPUが相手をします」。そして、いちばん伝えたかった一行も、ようやく日本語になった。戦った数だけ、強くなれる。</p></div></div></div></section>
+
+<section id="camera"><div class="w"><h2>解説1<br>写真は、どこから撮られたのか</h2>
+<p>舞台裏の技術を、順に解き明かす。最初の難関は、カメラ位置の計算。写真には、撮った場所も向きも書かれていない。3DGSは、それが分からなければ一歩も進めない。36枚の写真だけを手がかりに、36回ぶんの立ち位置を逆算する。この技術を、SfM（Structure from Motion）と呼ぶ。</p>
+<div class="g t"><div><h3>原理は、三角測量</h3>
+<p>同じ「首の穴」が、3枚の写真に写っているとする。それぞれのカメラから、写った方向へまっすぐ線をのばす。線が交わる所に、首の穴はある。</p>
+<p>ただし、これはカメラの位置が分かっているときの話。実際は、点の位置もカメラの位置も分からない。だから両方を仮に決め、写真と合うまで、同時に直し続ける。</p></div>
+<figure><svg viewBox="0 0 380 262" role="img" aria-label="3台のカメラから同じ点へ線をのばし、交わる所が点の位置になる。写真Cだけ線が少しずれている"><g fill="none" stroke="currentColor" stroke-width="1.6"><path d="M55 208 190 58M190 216V58"/><path d="M325 208 190 58" stroke-dasharray="5 5"/><path d="M325 208 206 52" stroke="#ff9a3c" stroke-width="2.4"/><path d="M40 226 55 208 74 224ZM174 234 190 216 206 234ZM306 224 325 208 340 226Z"/></g><circle cx="190" cy="58" r="6" fill="currentColor"/><circle cx="206" cy="52" r="5" fill="#ff9a3c"/><g fill="currentColor" text-anchor="middle"><text x="122" y="50">首の穴（点）</text><text x="55" y="250">写真A</text><text x="190" y="254">写真B</text><text x="325" y="250">写真C</text></g><text x="220" y="42" fill="#ff9a3c">ずれ＝再投影誤差</text></svg><figcaption>3本の線が1点で交わるように、カメラと点の位置を動かす。オレンジが、まだ合っていない1枚。</figcaption></figure></div>
+<div class="g t"><div><h3>計算の5つの段階</h3><p>使ったのは、広く使われているSfMの道具COLMAP（Python版のpycolmap）。写真は横2,016×縦1,512ピクセルに縮めて渡した。</p>
+<p>カメラ1台ぶんの未知数は、位置が3つ、向きが3つ、合わせて6つ。これが写真の枚数だけある。</p>
+<p>ひとつだけ、写真からは決して分からないことがある。本当の大きさだ。小さな人形を近くから撮っても、巨人を遠くから撮っても、写真は同じになる。だから求まるのは、位置関係の比率だけ。動画にはそれで足りる。</p></div>
+<ol class="steps">
+<li><h3>目印を探す</h3><p>角や模様など、見る向きや大きさが変わっても見分けやすい場所を、1枚につき最大8,000個拾う。SIFTという方法で、周りの明暗の変化を数字の列にして覚える。</p></li>
+<li><h3>同じ目印を結ぶ</h3><p>36枚から2枚を選ぶ組み合わせは630通り。すべての組で、数字の列が似た目印どうしを結ぶ。</p></li>
+<li><h3>まちがいを捨てる</h3><p>似ているだけの別の場所も混ざる。2台のカメラの位置関係として成り立たない組は、ここで捨てる。</p></li>
+<li><h3>2枚から始め、1枚ずつ足す</h3><p>よく合う2枚で最初の立体の点を作る。次の写真は、もう位置の分かった点がどこに写っているかで、立ち位置を決める。点が増え、また次の1枚が決まる。</p></li>
+<li><h3>全体を、いっせいに直す</h3><p>カメラ、点、レンズのゆがみを同時に少しずつ動かし、ずれの合計を最小にする。バンドル調整という仕上げである。</p></li></ol></div>
+<div class="g t"><div><h3>「ずれ」を測る式</h3><p>立体の点が写真のどこに写るかは、割り算ひとつで決まる。</p>
+<p class="shout" style="font-size:clamp(1.15rem,2.6vw,1.7rem)">写る位置 ＝<br>焦点距離 × 横の位置 ÷ 奥行き</p>
+<p>計算で出た焦点距離は約1,709ピクセル。つまり、30cm先にある幅1cmの部品は、1,709 × 1 ÷ 30 で、約57ピクセルの幅に写る。遠いほど小さく写るのは、奥行きで割るからだ。</p>
+<p>この式で予想した位置と、実際に写っていた位置との差が、再投影誤差。小さいほど、カメラの位置が正しい。</p></div>
+<dl class="kv"><dt>位置が決まった写真</dt><dd>1回目は32枚。条件をゆるめて33枚</dd><dt>求まった立体の点</dt><dd>11,864個</dd><dt>写真上の手がかり</dt><dd>33,715か所。1枚に平均約1,022か所</dd><dt>解いた未知数</dt><dd>約35,800個（写真33枚×6と、点11,864個×3）</dd><dt>平均の再投影誤差</dt><dd>約1.16ピクセル。横2,016ピクセルの写真の、およそ1,700分の1</dd></dl></div>
+<div class="g t"><div><h3>それでも、3枚が迷子だった</h3><p>黄色い人形の背中側を写した3枚。ある1枚では、自動で結ばれた手がかりの候補148個のうち、位置のつじつまが合ったのは、たった6個だった。なめらかで似た形の部品が多く、目印を取り違えやすかったと見ている。</p>
+<p>そこで順番をひっくり返した。先に、位置の分かる点を選ぶ。首や腰の穴、かかと、つま先、台の角。1枚につき7〜8点が、写真のどこに写っているかを読み取り、「こう見えるカメラは、どこにあるはずか」を解く。PnP問題と呼ばれる計算である。</p></div>
+<figure><svg viewBox="0 0 380 240" role="img" aria-label="位置の分かっている4つの点から、写り方に合うカメラの位置を1か所に絞る"><g fill="none" stroke="currentColor" stroke-width="1.5"><path d="M92 40 300 128M80 92 300 128M110 160 300 128M44 200 300 128"/><path d="M20 200H150" stroke-width="3"/><path d="M300 128 330 108V148Z" stroke="#ff9a3c" stroke-width="2.6"/></g><g fill="currentColor"><circle cx="92" cy="40" r="5"/><circle cx="80" cy="92" r="5"/><circle cx="110" cy="160" r="5"/><circle cx="44" cy="200" r="5"/><text x="80" y="28" text-anchor="middle">首の穴</text><text x="66" y="88" text-anchor="end">腰の穴</text><text x="98" y="156" text-anchor="end">つま先</text><text x="44" y="224" text-anchor="middle">台の角</text></g><text x="318" y="90" text-anchor="middle" fill="#ff9a3c">カメラはここ</text></svg><figcaption>三角測量の逆。位置の分かる点がいくつもあれば、そう見える立ち位置は絞り込める。</figcaption></figure></div>
+<div class="g t"><div><h3>最後の数ピクセルは、重ねて詰める</h3><p>読み取った点には、数ピクセルから十数ピクセルの誤差が残る。そこで、33枚で育てた途中の3DGSを、仮のカメラ位置から描く。それを本物の写真に重ね、色の差が減る方向へ、位置3つと向き3つを少しずつ動かした。ぼかした小さな絵で大まかに合わせ、だんだん細かくする。</p>
+<p>3枚の位置は、読み取った点で決めた位置から、さらに6〜7ピクセルぶん動いて落ち着いた。</p></div>
+<div><h3>その位置は、本当に正しいのか</h3><p>答えの分かっている3枚で試した。わざと6〜22ピクセルずらし、同じ方法で戻す。残ったずれは、中央値で0.7〜1.7ピクセルだった。</p>
+<p>本番の3枚も、それぞれ4通りの出発点からやり直した。12回のうち11回が、0.2ピクセル以内の同じ場所に戻った。外れた1回は写真との差も大きかったので、捨てた。</p>
+<p class="shout">36枚の立ち位置が、<br>すべてそろった。</p></div></div>
+<p class="src">道具と資料: <a href="https://colmap.github.io/" target="_blank" rel="noopener">COLMAP</a>。誤差のピクセル数は、重ね合わせの試験だけ横1,200ピクセルの写真で測った値。</p>
+<button class="next" type="button" data-go="gs">次は、3DGSのしくみ</button></div></section>
+
+<section class="gold" id="gs"><div class="w"><h2>解説2<br>光の粒が、空間になるまで</h2>
+<p>3DGSは、3D Gaussian Splattingの略。2023年に、フランスの研究機関Inriaなどのチームが発表した。面を貼り合わせて形を作るのではない。ふちのぼやけた半透明の楕円の粒を、空間に何万個も浮かべて、写真そっくりの眺めを作る。</p>
+<div class="g t"><div><h3>粒ひとつが持つ、23個の数字</h3><p>今回の設定での内訳は、こうなる。</p>
+<dl class="kv"><dt>位置</dt><dd>3個。空間のどこにあるか</dd><dt>大きさ</dt><dd>3個。縦、横、奥行きの伸び</dd><dt>向き</dt><dd>4個。楕円がどちらへ傾いているか</dd><dt>不透明度</dt><dd>1個。どれくらい透けるか</dd><dt>色</dt><dd>12個。見る向きで少し変わる色</dd></dl></div>
+<figure><svg viewBox="0 0 380 210" role="img" aria-label="目からのびる線が3つの半透明の粒を通り、手前から60、20、18パーセントずつ色に加わる"><defs><marker id="ar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 8 4 0 8Z" fill="currentColor"/></marker></defs><g stroke="#1c1204" stroke-width="1.2"><ellipse cx="130" cy="100" rx="26" ry="46" fill="#d9420b" fill-opacity=".6" transform="rotate(18 130 100)"/><ellipse cx="220" cy="100" rx="40" ry="24" fill="#2450c8" fill-opacity=".5"/><ellipse cx="312" cy="100" rx="24" ry="50" fill="#1c1204" fill-opacity=".85" transform="rotate(-14 312 100)"/></g><path d="M30 100H366" stroke="currentColor" stroke-width="2" marker-end="url(#ar)"/><circle cx="22" cy="100" r="8" fill="currentColor"/><g fill="currentColor" text-anchor="middle"><text x="24" y="130">目</text><text x="130" y="36">不透明度60%</text><text x="220" y="62">50%</text><text x="312" y="36">90%</text><text x="130" y="176">色の60%</text><text x="220" y="176">20%</text><text x="312" y="176">18%</text></g></svg><figcaption>1ピクセルの色の決まり方（数字は例）。手前の粒が60%をふさぐと、奥へ届くのは残りの40%。その半分が次の粒の色になる。</figcaption></figure></div>
+<div class="g t"><div><h3>学習とは、まちがい探しの7,000回</h3>
+<p>最初の粒は、カメラ位置の計算で見つかった点から生まれる。そこから先は、くり返しだ。1枚の写真と同じ位置から描いてみる。本物と比べる。差が減る方向へ、粒の数字をほんの少し動かす。</p>
+<p>足りない場所では粒が分かれて増え、ほとんど透明になった粒は消える。人の手で形を作る工程は、ひとつもない。学習には、Macでも動くBrushというアプリを使った。</p></div>
+<dl class="kv"><dt>33枚で学習</dt><dd>7,000回で45,536粒</dd><dt>36枚で学習</dt><dd>7,000回で63,161粒。約20分</dd><dt>動画に使った粒</dt><dd>約16,000粒。部屋の背景を取りのぞき、人形と台だけを残した</dd><dt>動画</dt><dd>横1,920×縦1,080、毎秒30コマ、20秒で600枚</dd></dl></div>
+<div class="g t"><div><h3>どこまで似たのか</h3><p>33枚の学習では、3枚をわざと見せずに取っておき、その視点を当てさせた。途中の4,000回の時点で、本物との近さを示すPSNRは約22、15、22デシベル。大きいほど近い。消した部屋の背景まで含めた値なので、人形だけの出来ばえではない。</p>
+<p>36枚版では、この数値を測っていない。背中が良くなったかどうかは、同じ視点の絵を並べ、目で見くらべて決めた。</p></div>
+<div><h3>AIで描き足さなかった理由</h3><p>崩れた所を画像生成AIで補う、Difix3D+のような方法もある。だが、それは「ありそうな背中」を描く技術だ。ここには本物の背中の写真があった。足りないのは絵ではなく、撮った場所だった。</p>
+<p>溶岩と闘技場は、写真ではない。別に計算で描き、本物から生まれた人形を、その中に立たせた。</p></div></div>
+<p class="src">資料: <a href="https://repo-sam.inria.fr/fungraph/3d-gaussian-splatting/" target="_blank" rel="noopener">3D Gaussian Splatting 原論文のページ</a>、<a href="https://github.com/ArthurBrussee/brush" target="_blank" rel="noopener">Brush</a></p>
+<button class="next" type="button" data-go="rbx">次は、Robloxのしくみ</button></div></section>
+
+<section class="blue" id="rbx"><div class="w"><h2>解説3<br>2つの画面に、ひとつの勝負</h2>
+<p>Robloxのゲームは、Luauという言語で書く。世界は1台のサーバーの中にあり、遊ぶ人のスマホやパソコンは、その窓にすぎない。ゲームの人形は3DGSの粒ではなく、動かせるように、部品で作り直したものだ。</p>
+<div class="g t"><div><h3>審判は、サーバーだけ</h3><p>手もとの画面が送るのは、「どのボタンを、どの強さで押したか」だけ。当たったか、落ちたか、メダルが何枚かは、サーバーが決める。「勝った」とうそを送る方法は、用意していない。</p>
+<p>届いた内容も、そのままは信じない。知らないボタン名は捨て、強さは0.35〜1に収め、1秒に40回を超える入力は無視する。Robloxの公式文書も、手もとの画面から届くものを決して信用しないことを、基本の原則に挙げている。</p></div>
+<figure><svg viewBox="0 0 380 250" role="img" aria-label="2人の画面はボタンの操作だけをサーバーへ送り、サーバーは計算した状態を1秒に20回ほど両方へ返す"><defs><marker id="ab" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 8 4 0 8Z" fill="currentColor"/></marker></defs><g fill="none" stroke="currentColor" stroke-width="1.8"><rect x="85" y="12" width="210" height="66" rx="6" fill="#fff" fill-opacity=".16"/><rect x="8" y="180" width="140" height="58" rx="6"/><rect x="232" y="180" width="140" height="58" rx="6"/><g marker-end="url(#ab)"><path d="M100 178V82"/><path d="M280 178V82"/><path d="M128 80V176"/><path d="M252 80V176"/></g></g><g fill="currentColor" text-anchor="middle"><text x="190" y="40">サーバー</text><text x="190" y="62">1秒に60回、勝負を計算</text><text x="78" y="206">青の画面</text><text x="78" y="226">描く、鳴らす</text><text x="302" y="206">黄の画面</text><text x="302" y="226">描く、鳴らす</text><text x="190" y="118">状態を返す</text><text x="190" y="138">1秒に約20回</text><text x="52" y="124">ボタン</text><text x="52" y="142">だけ送る</text><text x="328" y="124">ボタン</text><text x="328" y="142">だけ送る</text></g></svg><figcaption>試合の計算は1か所だけ。押す、当たるなどの出来事は、20分の1秒を待たずにすぐ送る。</figcaption></figure></div>
+<div class="g t"><div><h3>バランスは、ばねでできている</h3><p>体のかたむきは、0がまっすぐ、1が落下。0.5までは、ばねのように自然に戻る。0.72を越えると力の向きが逆になり、立て直さないかぎり倒れていく。</p>
+<p>押す前には0.42秒の構えがある。これが、相手がかわすための時間だ。かわされると1秒間よろける。かわした側は構えが0.2秒に縮み、先に押し返せる。バランスとタイミングの勝負は、この数字の差から生まれている。</p></div>
+<div><h3>ゲームの外で、3,000本</h3><p>勝負の計算は、Robloxの機能を使わずに書いた。だから画面を開かなくても、計算だけで何千本も戦わせられる。青と黄の公平さも、必殺技の強さも、こうして調べた。</p>
+<p>ただし、分かるのは勝率まで。人が遊んで楽しいかどうかは、計算には出てこない。</p></div></div>
+<div class="g t"><div><h3>人形は15の部品、溶岩は計算の絵</h3><p>人形は15個の部品を関節でつないだ体。装甲の形は、遊ぶたびにEditableMeshという機能でその場で組み立てる。公開したゲームで使うには、作者が設定で許可しなければならない。</p>
+<p>溶岩は、横1,024×縦768の絵だ。床に散らした点から「どの点にいちばん近いか」で区切ると、岩のような形が並ぶ。その境目を、熱い割れ目として光らせる。全部を毎回描くと重いので、1コマに24行ずつ塗り直している。</p></div>
+<div><h3>記録は、消えないように残す</h3><p>メダルや技は、DataStoreという保存場所に置く。30秒ごと、退出したとき、サーバーが閉じるときに保存し、読み書きは失敗しても3回まで試す。</p>
+<p>いちばん怖いのは、読み込みに失敗した人の記録を、空っぽで上書きしてしまうこと。だから、読めなかった人の記録は保存しない。</p>
+<p>音も、その場の合奏だ。Roblox標準の効果音を重ね、低音と響きを足して「ドン・ドン・パッ」を鳴らす。</p></div></div>
+<div class="g t"><div><h3>行司は、試合を見て声を出す</h3><p>4つの声は、場面に合わせて鳴り分ける。かたむきが0.72を越えれば「のこった」。5秒のあいだ押し合いがなければ「はっけよーい」。声が重ならないよう、次の掛け声までは4秒以上あける。</p>
+<p>声のために、間も変えた。合図までの待ち時間は1.3〜2.5秒から、1.9〜3.1秒へ。「見合って、見合って」を言い終える前に、勝負が始まらないようにするためだ。「Ring out!」などの英語は、これまでどおりRobloxの音声合成が読む。</p></div>
+<dl class="kv"><dt>構え</dt><dd>見合って、見合って</dd><dt>立ち合い</dt><dd>はっけよーい、のこったぁっ！</dd><dt>落ちそうなとき</dt><dd>のこった、のこった！</dd><dt>動きが止まったとき</dt><dd>はっけよーい！</dd></dl></div>
+<p class="src">資料（Roblox公式）: <a href="https://create.roblox.com/docs/scripting/security/security-tactics" target="_blank" rel="noopener">セキュリティとチート対策</a>、<a href="https://create.roblox.com/docs/reference/engine/classes/EditableMesh" target="_blank" rel="noopener">EditableMesh</a></p>
+<button class="next" type="button" data-go="sound">次は、音を聞き比べる</button></div></section>
+
+<section class="fire" id="sound"><div class="w"><h2>解説4<br>聞けば、わかる</h2>
+<p>押すと、その場で鳴る。もう一度押すと止まる。地響きはとても低い音なので、スマホのスピーカーではほとんど聞こえない。イヤホンをすすめる。</p>
+<div class="t"><h3>群衆が、5万人になるまで</h3><p>リズムはどれも同じ「ドン・ドン・パッ」。変わったのは、鳴らす人の数と重さだけだ。</p><div class="clips" data-c="beat1 beat2 beat3 beat4"></div></div>
+<div class="t"><h3>5万人を、分解する</h3><p>4番の音は、3つの層でできている。遠い席ほど音は小さく、最大で約0.09秒遅れて届く。このずれが、会場の広さになる。</p><div class="clips three3" data-c="quake feet claps"></div></div>
+<div class="t"><h3>60拍から、160拍へ</h3><p>動画では、20秒かけて速くなる。速いところでは地響きの余韻を半分以下に縮め、1打ずつ聞こえるようにした。ゲームでは、握手の60拍から試合の156拍まで上がる。</p><div class="clips one" data-c="accel"></div></div>
+<div class="t"><h3>行司の声が、決まるまで</h3><p>1つめは、波形を計算だけで組み立てた声。残りの3つは、Irodori TTSに人物像の文章を渡して生まれた候補だ。言葉はどれも「はっけよーい、のこったぁっ！」。</p><div class="clips" data-c="v_calc v_high v_rasp v_deep"></div></div>
+<div class="t"><h3>声を、土俵に立たせる</h3><p>生まれたままの声には、場所がない。低い所（170Hz）と、言葉の輪郭が出る所（2,700Hz）を持ち上げ、強弱の差をおさえ、約1秒で消える響きを重ねた。響きは0.018秒遅らせてある。声が、壁より先に届くように。</p><div class="clips two2" data-c="v_raw g_hakkeyoi_nokotta"></div></div>
+<div class="t"><h3>ゲームに入る、4つの掛け声</h3><p>本番のゲームで鳴るのは、この4つ。</p><div class="clips" data-c="g_miatte g_start g_nokotta_nokotta g_hakkeyoi"></div></div>
+<p class="small" style="margin-top:44px">聞き比べやすいように、音量はおおよそそろえた。古い版のリズムは、当時のプログラムをもう一度動かして再現したもの。ゲームの中のリズムは、Roblox標準の効果音をその場で重ねて鳴らすため、ここの音とは響きが少し違う。声はすべてAIか計算で作ったもので、実在の人の声ではない。</p>
+<button class="next" type="button" data-go="ethics">次は、Robloxの倫理</button></div></section>
+
+<section id="ethics"><div class="w"><h2>解説5<br>作れても、作ってよいとは限らない</h2>
+<p>Robloxには、幼い子どもも集まる。だからコミュニティ基準は、安全、礼節、誠実さ、セキュリティの4つを柱に、作る側にも責任を求めている。尻相撲が迷い、選んだことを、そのまま記す。</p>
+<div class="g t"><div><h3>お金と運で、人をあおらない</h3><p>Robuxで買うくじのような品には、起こりうる結果と確率を、買う前にすべて数字で示す決まりがある。Robuxで買ったコインで引く場合も同じだ。</p>
+<p>尻相撲は、その手前で止まった。課金なし。くじなし。賭けなし。メダルの枚数はいつも同じで、負けても減らない。必要な枚数は交換の前に見える。アイテムで強くなることもない。</p></div>
+<div><h3>体を笑いものにしない</h3><p>お尻で押し合う昔遊びは、描き方ひとつで品を失う。基準は、性的な内容や不適切な表現を認めていない。だから俗っぽい英語の名前を捨て、説明文の言葉も選び直した。人形は装甲をまとった模型の姿のまま。始まりと終わりには握手がある。</p>
+<p>日本語名「尻相撲」は、Robloxの審査で一度止められた。字を変えてすり抜けることは、しなかった。今は日本語の画面でも、英語と同じ「Shiri Zumo」を名乗っている。</p></div></div>
+<div class="g t"><div><h3>年齢の門を、ごまかさない</h3><p>新しいゲームは、まず16歳以上だけに開かれる。すべての年齢へ広げるには、作者の本人確認、内容についての質問への回答、評価の審査などが必要になる。</p>
+<p>内容の質問は、遊ぶ人と家族が選ぶための情報になる。不正確なら、ゲームもアカウントも処分の対象になりうる。だから答えたのはAIではない。責任を負う、作者本人である。</p></div>
+<div><h3>集める情報は、最小限に</h3><p>残すのは、メダル、戦った数、ポイント、アイテム、必殺技だけ。だれの記録かは、Robloxの利用者番号で見分ける。本名も、年齢も、会話も集めない。</p>
+<p>このページも同じだ。もとの写真に写った部屋の様子は、載せていない。</p></div></div>
+<div class="g t"><div><h3>他人の作品に、敬意を払う</h3><p>人形の設計はDummy 13。作者が示した条件（CC BY 4.0）に沿って、作者名とリンクをこのページと説明書に載せた。ゲームの説明文と、ゲームの中のMAKING OFにも作者名がある。</p>
+<p>リズムのきっかけには、世界中で知られる曲があった。だが、録音も歌もメロディーも使っていない。足踏み2回と手拍子1回だけを、一から作った。</p>
+<p>行司の声も同じだ。実在の行司の録音は、AIに聞かせていない。使った<a href="https://huggingface.co/Aratako/Irodori-TTS-v4.1-Small" target="_blank" rel="noopener" style="color:inherit">Irodori TTS</a>も、本人の同意なく人の声をまねることを禁じている。声は、その人のものだからである。</p></div>
+<div><h3>見せるものに、うそをつかない</h3><p>いちばん美しい映像は、3DGSの動画だった。それでも、ゲームの紹介ページには使わなかった。遊べない映像でさそえば、期待を裏切ることになる。並んでいるのは、本物のゲーム画面だけだ。</p>
+<p>だれも傷つかないことも決めた。溶岩は雰囲気だけ。落ちる先は、いつもマットの上である。</p></div></div>
+<p class="shout t">AIは、手を動かした。決めたのは、人間だ。</p>
+<p>ギャンブル性をなくすこと。溶岩に落とさないこと。世界へ公開すること。大事な分かれ道には、いつも人の言葉があった。ここに書いたのは作り手としての考えで、Robloxのお墨付きではない。決まりは変わる。だから、更新のたびに確かめ直す。</p>
+<p class="src">資料（Roblox公式、2026年12月29日に確認）: <a href="https://about.roblox.com/ja/community-standards" target="_blank" rel="noopener">コミュニティ基準</a>、<a href="https://create.roblox.com/docs/production/monetization/paid-random-items" target="_blank" rel="noopener">有料のランダムな品の決まり</a>、<a href="https://create.roblox.com/docs/production/promotion/content-ratings" target="_blank" rel="noopener">コンテンツ評価</a>、<a href="https://create.roblox.com/docs/production/publishing/publish-games-and-places" target="_blank" rel="noopener">公開の条件</a></p>
+<button class="next" type="button" data-go="story">物語に戻る</button></div></section>
+
+<section class="fire end"><div class="w"><h2>だが、戦いは終わらない</h2>
+<p>まだ、2人の人間どうしは戦っていない。スマホの実機にも触れていない。門の向こうで待つのは、まだ見ぬ対戦相手だ。</p>
+<p class="shout" style="margin-top:1.2em">次に台に立つのは、あなただ。</p><p>Hakkeyoi! Nokotta!</p>
+<button class="next" type="button" data-go="camera">舞台裏の技術を見る</button>
+<div class="links"><a href="https://claude.ai/artifact/Vvq4iEULPb1kUj1mPqzUhW" target="_blank" rel="noopener">説明書を読む</a><a href="https://www.roblox.com/games/114638467675646/Shiri-Zumo" target="_blank" rel="noopener">Robloxで遊ぶ</a></div>
+<p class="small" style="margin-top:40px">人形の元の設計: <a href="https://www.printables.com/model/981111-dummy-13-version-10" target="_blank" rel="noopener" style="color:inherit">Dummy 13</a>（作者 soozafone / Gabriel Rosiak、<a href="https://creativecommons.org/licenses/by/4.0/deed.ja" target="_blank" rel="noopener" style="color:inherit">CC BY 4.0</a>）。ゲームの人形は、これをもとに作り直したものです。</p></div></section>
+<script>{
+const $=i=>document.getElementById(i),v=$('v'),b=$('b');
+$('film').innerHTML=[['v1','暗黒の時代','溶岩が見えない。人形は箱。闘技場は、ただ暗かった。','箱型の人形と暗い床'],['v2','黄色の時代','溶岩が光った。ただし、黄色く。人形は装甲をまとった。','黄色い溶岩の前で握手する人形'],['v3','赤の時代','オレンジを目指し、勢いあまって赤い海になった。','赤い溶岩に黒い岩が浮かぶ'],['v4','粘りの時代','「もっとドロドロ感を」。糸を引き、泡がふくらむ。やりすぎた。','大きな泡と糸を引く溶岩'],['v5','覚醒','「動画に寄せてください」。黒い表面に、光る割れ目。ついに、同じ炎。','黒い表面にオレンジの割れ目が走る溶岩'],['v6','そして、小さな台へ','溶岩を背に、2人がやっと立てる台。これが今の尻相撲。','小さな丸い台に立つ2体の人形']].map(([f,t,d,a])=>`<figure><img src="${f}.jpg" alt="${a}"><figcaption><b>${t}</b>${d}</figcaption></figure>`).join('');
+$('rows').innerHTML=[['ひたすら連打',12],['かわすだけ',25],['すきを見て押す',36],['引いてかわし、押し返す',55]].map(([n,p])=>`<li class="${p>50?'top':''}"><span>${n}</span><i style="width:${p/55*100}%"></i><strong>${p}%</strong></li>`).join('');
+$('moves').innerHTML=[['STEADY',48,'調整なし'],['PHANTOM',59,'調整前 65%'],['SWEEP',47,'調整前 39%']].map(([n,p,o])=>`<li><span>${n}（${o}）</span><i style="width:${p}%"></i><strong>${p}%</strong></li>`).join('');
+$('points').innerHTML=[['STEADY',3],['SWEEP',5],['PHANTOM',7]].map(([n,p])=>`<div><i style="height:${p*18}px"></i><b>${p}</b><span>${n}</span></div>`).join('');
+$('tempo').innerHTML=[['握手',60],['握り合う',86],['背中合わせ',106],['構え',126],['合図・試合',156]].map(([n,p])=>`<div><i style="height:${p*1.1}px"></i><b>${p}</b><span>${n}</span></div>`).join('');
+// タブ: 解説の章は id、それ以外の章はすべて「物語」
+const names={story:'物語',camera:'カメラ',gs:'3DGS',rbx:'Roblox',sound:'音',ethics:'倫理'},bar=$('tabs'),list=bar.firstElementChild;
+list.innerHTML=Object.entries(names).map(([k,n])=>`<button type="button" role="tab" id="tab-${k}" data-go="${k}">${n}</button>`).join('');
+const go=(k,move)=>{document.querySelectorAll('section').forEach(s=>s.hidden=(names[s.id]?s.id:'story')!==k);
+[...list.children].forEach(t=>{const on=t.dataset.go===k;t.setAttribute('aria-selected',on);t.tabIndex=on?0:-1});
+if(move)scrollTo(0,document.querySelector('header').offsetHeight)};
+document.addEventListener('click',e=>{const t=e.target.closest('[data-go]');if(t)go(t.dataset.go,true)});
+list.onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key],a=[...list.children];if(!d)return;const t=a[(a.indexOf(e.target)+d+a.length)%a.length];go(t.dataset.go);t.focus()};
+document.querySelectorAll('section[id]').forEach(s=>{if(names[s.id])s.querySelector('.w').append(document.querySelector('.end .links').cloneNode(true));s.setAttribute('role','tabpanel');s.setAttribute('aria-labelledby','tab-'+s.id)});
+go(names[location.hash.slice(1)]?location.hash.slice(1):'story');
+b.onclick=()=>{v.muted=!v.muted;if(!v.muted){v.currentTime=0;v.play()}b.textContent=v.muted?'ドン・ドン・パッを響かせる':'音を消す'};
+// 音: 波形つきの再生ボタン。同時に鳴るのは1つだけ
+const CL={"beat1":["1 はじまり","1打に足踏み40、手拍子70。まだ、軽い。",5.0,"76 29 22 88 43 24 37 22 17 13 10 7 85 47 23 68 40 22 41 23 17 13 10 8 58 34 22 99 40 32 43 23 19 14 11 8 72 29 24 67 28 19 38 22 16 12 6 2"],"beat2":["2 約500人","近い列、中ほど、遠い席。3つの距離に分けた。",5.0,"73 41 38 84 33 27 50 32 22 19 16 19 63 46 27 99 50 38 48 28 23 19 16 23 89 51 33 80 56 39 53 29 25 18 17 24 84 64 35 92 44 34 51 29 24 19 10 3"],"beat3":["3 地響き","41Hzの揺れを足し、足踏みを低くした。",5.0,"94 73 58 95 87 60 54 32 29 23 19 17 95 73 51 91 83 58 50 34 25 23 20 19 99 82 47 92 82 55 51 36 29 21 20 19 91 78 58 96 83 55 51 35 28 22 12 4"],"beat4":["4 5万人","足踏み3万、手拍子2万。手のひらから作り直した。",5.0,"81 74 61 87 62 64 71 41 32 25 21 17 83 73 66 87 77 68 72 46 35 26 19 16 88 63 67 85 71 63 72 43 34 26 19 23 74 72 66 99 71 64 73 46 33 26 13 5"],"quake":["地響きだけ","いちばん低い36Hzの「ズン」と、後から来る揺れ。",5.0,"88 70 60 97 67 56 47 34 25 20 13 10 84 73 61 95 73 59 48 37 26 19 12 8 84 73 60 91 69 61 49 36 27 18 12 8 83 71 64 99 72 62 48 38 25 18 8 3"],"feet":["足踏みだけ","近くの60人と、客席の3万人。",5.0,"85 45 19 90 50 13 14 5 2 0 0 6 80 40 29 95 61 25 10 6 4 0 0 7 84 40 25 68 44 26 9 6 3 0 0 10 99 43 22 94 46 18 8 5 1 0 0 0"],"claps":["手拍子だけ","手の形も、打つ癖も、少しずつ違う。",5.0,"15 12 10 9 7 45 89 34 30 25 23 17 15 13 11 9 8 40 88 33 27 24 21 16 14 12 10 9 7 41 94 31 27 22 19 15 13 11 9 8 7 35 99 32 30 22 13 4"],"accel":["20秒の加速","静かな足踏みが、うねりに変わる。",20.0,"97 68 78 85 57 40 24 16 11 70 81 74 92 64 45 29 17 12 83 71 99 83 55 32 20 14 85 70 87 82 52 27 20 52 80 82 85 54 29 20 60 85 94 80 48 27 18 90 85 79 53 31 19 82 80 86 57 33 22 82 88 77 43 25 65 78 79 46 28 61 84 89 51 27 61 76 84 43 28 82 86 59 34 53 75 79 43 23 82 88 51 29 76 79 48 28 76 81 51 26"],"v_calc":["計算だけの声","言葉の形はある。人の気配は、ない。",3.3,"53 82 7 6 24 49 30 41 66 63 66 69 59 61 65 63 28 17 9 3 9 18 60 41 28 76 30 4 49 99 92 55 9 6 4 3 2 1 1 1 0 0 0 0 0 0 0 0"],"v_high":["高く張った声","鋭く、よく通る。",3.9,"22 82 59 6 10 80 94 95 95 97 97 81 59 38 11 5 55 91 99 29 99 26 6 98 96 86 90 79 73 40 9 4 3 2 1 1 1 0 0 0 0 0 0 0 0 0 0 0"],"v_rasp":["渋い声","少ししわがれた、張り詰めた声。",3.9,"38 78 40 5 13 78 91 96 93 98 99 75 55 29 11 4 25 56 77 34 90 39 6 85 86 86 86 62 59 27 6 3 2 1 1 1 1 0 0 0 0 0 0 0 0 0 0 0"],"v_deep":["重い声","選ばれた声。腹の底から響く。",3.8,"39 65 17 5 70 98 91 84 97 89 99 82 33 8 5 3 6 23 39 67 32 84 65 11 73 94 99 93 42 10 6 4 2 2 1 1 0 0 0 0 0 0 0 0 0 0 0 0"],"v_raw":["仕上げ前","生まれたままの、重い声。",3.0,"0 0 0 2 12 49 18 2 1 30 93 82 70 67 99 95 91 93 70 17 3 1 0 0 0 3 7 10 22 29 10 57 53 6 1 96 92 85 74 61 10 2 0 0 0 0 0 0"],"g_hakkeyoi_nokotta":["仕上げ後","太さと張り、会場の響きを加えた。",3.5,"34 68 23 5 24 99 96 88 87 94 90 98 82 35 9 5 4 2 16 32 45 65 31 89 61 10 65 96 97 92 71 18 7 5 3 2 2 1 1 0 0 0 0 0 0 0 0 0"],"g_miatte":["見合って、見合って","構え",2.9,"26 82 73 86 93 69 19 8 37 95 68 21 7 2 2 1 6 19 48 78 95 83 49 13 13 99 89 54 12 4 2 2 1 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0"],"g_start":["はっけよーい、のこったぁっ！","立ち合い",3.5,"34 68 23 5 24 99 96 88 87 94 90 98 82 35 9 5 4 2 16 32 45 65 31 89 61 10 65 96 97 92 71 18 7 5 3 2 2 1 1 0 0 0 0 0 0 0 0 0"],"g_nokotta_nokotta":["のこった、のこった！","落ちそうなとき",2.8,"17 21 8 64 48 7 70 93 84 76 44 15 24 31 35 67 43 82 73 18 15 84 90 99 90 85 59 18 8 4 3 2 2 2 1 1 1 1 0 0 0 0 0 0 0 0 0 0"],"g_hakkeyoi":["はっけよーい！","動きが止まったとき",2.7,"6 29 64 39 8 2 1 1 6 66 87 95 95 99 79 91 87 92 95 89 94 88 88 93 85 43 19 6 3 2 1 1 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0"]},au=new Audio();let on=null;
+document.querySelectorAll('.clips').forEach(c=>c.innerHTML=c.dataset.c.split(' ').map(k=>{const[t,d,sec,w]=CL[k];return`<button type="button" class="clip" data-a="${k}" aria-pressed="false" aria-label="${t}を再生、${Math.round(sec)}秒"><b>${t}</b><span class="wave" aria-hidden="true">${w.split(' ').map(h=>`<i style="height:${Math.max(4,h)}%"></i>`).join('')}</span>${d}</button>`}).join(''));
+const stop=()=>{if(!on)return;au.pause();on.classList.remove('on');on.setAttribute('aria-pressed','false');on.querySelectorAll('.p').forEach(i=>i.className='');on=null};
+const draw=()=>{if(!on)return;const a=on.querySelectorAll('.wave i'),n=au.duration?au.currentTime/au.duration*a.length:0;a.forEach((i,j)=>i.className=j<n?'p':'');requestAnimationFrame(draw)};
+au.onended=stop;
+document.addEventListener('click',e=>{const c=e.target.closest('.clip');if(!c){if(e.target.closest('[data-go]'))stop();return}const was=on===c;stop();if(was)return;
+document.querySelectorAll('audio').forEach(a=>a.pause());if(!v.muted)b.click();
+on=c;c.classList.add('on');c.setAttribute('aria-pressed','true');au.src='audio/'+(c.dataset.a==='g_start'?'g_hakkeyoi_nokotta':c.dataset.a)+'.mp3';au.play().catch(()=>{if(on===c)stop()});draw()});
+document.querySelectorAll('audio').forEach(a=>a.onplay=stop);
+if(!matchMedia('(prefers-reduced-motion:reduce)').matches)v.play().catch(()=>{});
+}</script></body></html>

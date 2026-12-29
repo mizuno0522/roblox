@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>尻相撲 説明書</title>
+<meta name="claude:search" content="尻相撲（Shiri Zumo）の遊び方。Robloxで公開中のゲームの操作、かわし方と押し返し方、試合の流れ、3つの必殺技（STEADY、SWEEP、PHANTOM）の使いどきと防ぎ方と覚え方、メダルとアイテムのお店、コツと、溶岩の闘技場の動画。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Fredoka:wght@700&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1b0f0c;--rock:#2a1813;--line:#573227;--ink:#fbeee4;--dim:#d9bcab;--lava:#ff9a3c;--blue:#7fa8ff;--yellow:#f4d24e}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.85 "Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif;line-break:strict}
+h1,h2,h3{font-family:"Dela Gothic One","Hiragino Sans",sans-serif;font-weight:400;line-height:1.3;margin:0;text-wrap:balance}
+p{margin:0}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+.hero{position:relative;padding-bottom:120px}
+.hero video{display:block;width:100%;height:min(78vh,56.25vw);object-fit:cover;object-position:50% 40%}
+.hero .copy{position:absolute;inset:auto 0 0;padding:90px 0 20px;background:linear-gradient(transparent,var(--bg) 58%)}
+h1{font-size:clamp(2.5rem,7vw,5rem);line-height:1.1}
+h1 span{display:inline-block;font-size:.42em;margin-left:.4em;color:var(--lava)}
+.lead{font-size:clamp(1.05rem,2vw,1.3rem);margin-top:10px}
+.row{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-top:16px}
+button{font:700 1rem/1 inherit;font-family:inherit;min-height:48px;padding:0 22px;border:0;border-radius:24px;background:var(--lava);color:#2a0f04;cursor:pointer}
+button:hover{background:#ffb163}
+#p{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
+#p:hover{background:var(--rock)}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.note{color:var(--dim);font-size:1rem}
+.play{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:24px;background:var(--ink);color:#2a0f04;font-weight:700;text-decoration:none}
+.shop{display:grid;grid-template-columns:1.15fr 1fr;gap:28px 48px;align-items:start;margin-top:28px}
+.shop img{border-radius:10px;aspect-ratio:auto}
+.panel{background:#24120e;border:3px solid #ffd64a;border-radius:18px;padding:14px;font:700 1.05rem/1.2 Fredoka,"Arial Rounded MT Bold",sans-serif}
+.panel p{color:#ffd64a;margin:6px 2px 8px}.panel p:first-child{font-size:1.3rem;margin-top:0}
+.panel div{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#42241c;border-radius:12px;padding:7px 8px 7px 12px;margin-top:6px}
+.panel b{flex:none;width:116px;text-align:center;padding:9px 4px;border-radius:11px;background:#ffd64a;color:#24120e}.panel b.on{background:#26846e;color:#fff}.panel b.no{background:#786862;color:#fff}
+.price{list-style:none;margin:16px 0 0;padding:0;border-top:1px solid var(--line)}
+.price li{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid var(--line)}
+.price small{font-size:1rem;color:var(--dim)}
+.price b{white-space:nowrap;color:var(--yellow)}
+.btn.move{background:#7d43c4;color:#fff}
+.phone .btn.move{bottom:36%;width:24%;height:17%;font-size:4cqw}
+section{padding:72px 0 0}
+h2{font-size:clamp(1.6rem,3.6vw,2.4rem);margin-bottom:18px}
+h3{font-family:inherit;font-weight:700;font-size:1.25rem;margin-bottom:6px}
+.shots{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:28px}
+figure{margin:0}
+figure img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:10px}
+figcaption{margin-top:12px}
+.flow{list-style:none;margin:28px 0 0;padding:0;border-top:1px solid var(--line)}
+.flow li{display:grid;grid-template-columns:13em 1fr;gap:4px 24px;padding:16px 0;border-bottom:1px solid var(--line)}
+.flow b{font-size:1.1rem}
+.flow b i{display:block;font-style:normal;font-weight:400;font-size:1rem;color:var(--lava)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;vertical-align:top;padding:14px 16px 14px 0;border-bottom:1px solid var(--line)}
+thead th{color:var(--dim);font-weight:400}
+tbody th{white-space:nowrap}
+tbody th small{display:block;font-size:1rem;font-weight:400;color:var(--dim)}
+kbd{font:700 1rem/1 inherit;font-family:inherit;display:inline-block;padding:6px 10px;border-radius:6px;background:var(--ink);color:var(--bg)}
+.btn{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:168px;height:66px;border-radius:19px;border:3px solid #24120e;box-shadow:0 0 0 1px var(--line);font-family:Fredoka,"Arial Rounded MT Bold",sans-serif;font-weight:700;font-size:1.5rem;line-height:1.1;color:#24120e;white-space:nowrap}
+.pad{position:relative;display:block;width:112px;height:112px;border-radius:50%;background:#26846e;border:3px solid #24120e;box-shadow:0 0 0 1px var(--line);color:#fff;font:700 1.05rem/1 Fredoka,sans-serif}
+.pad i{position:absolute;font-style:normal;transform:translate(-50%,-50%)}
+.phone .pad{position:absolute;left:5%;bottom:6%;width:21cqw;height:21cqw;border-width:2px;box-shadow:none;font-size:3.2cqw}
+.bars{margin:28px 0 0;padding:0;list-style:none}.bars li{display:grid;grid-template-columns:11em 1fr 1fr;gap:6px 20px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.bars span{display:block;position:relative;height:30px;border-radius:6px;background:var(--rock);overflow:hidden}.bars span i{position:absolute;inset:0 auto 0 0;background:#ff7a28}.bars span+span i{background:#f4d24e}.bars em{position:relative;font-style:normal;font-weight:700;line-height:30px;padding:0 10px;text-shadow:0 0 5px #1b0f0c,0 0 5px #1b0f0c}
+.btn small{font-size:1rem;line-height:1.2}
+.push{background:#ff7a28}.brace{background:#26846e;color:#fff}.act{background:#ffd64a}
+td[data-l="パソコン"]{white-space:nowrap}
+td .btn{margin-bottom:6px}
+td span.how{display:block}
+.phones{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin:28px 0 36px}
+.phone{position:relative;aspect-ratio:19.5/9;border:9px solid #090504;border-radius:30px;box-shadow:0 0 0 2px var(--line);overflow:hidden;container-type:inline-size}
+.phone img{width:100%;height:100%;aspect-ratio:auto;object-position:50% 42%;border-radius:0}
+.phone .btn{position:absolute;bottom:7%;width:30%;height:24%;transform:translateX(-50%);border-radius:4cqw;border-width:2px;box-shadow:none;font-size:6cqw}
+.where{position:relative;display:grid;grid-template-columns:40% 1fr 40%;text-align:center;margin-top:10px;line-height:1.5}
+.where b{display:block}
+.where .mid{grid-column:1/-1}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:20px 56px}
+.two p{color:var(--dim)}
+.stage{margin-top:72px;background:#efe6e0;color:#2a1813;padding:52px 0}
+.stage ul{margin:0;padding-left:1.2em;max-width:46em}
+.stage li+li{margin-top:10px}
+footer{padding:52px 0 64px;color:var(--dim)}
+footer h2{color:var(--ink);font-size:1.4rem}
+footer p{max-width:46em}
+@media(max-width:760px){
+ .hero{padding-bottom:0}
+ h1 span{display:block;margin:6px 0 0;font-size:.5em}
+ .hero video{height:auto;aspect-ratio:4/3}
+ .hero .copy{position:static;padding:22px 0 0;background:none}
+ .shots,.two,.phones,.shop{grid-template-columns:1fr}
+ td .btn{display:flex;margin:4px 0}
+ td[data-l="スマホ"]{padding-top:10px}
+ .flow li,.bars li{grid-template-columns:1fr}
+ section{padding-top:56px}
+ thead{display:none} tr{display:block;padding:14px 0;border-bottom:1px solid var(--line)}
+ tbody th,td{display:block;border:0;padding:3px 0} tbody th{font-size:1.1rem}
+ td[data-l]::before{content:attr(data-l) "　";color:var(--dim)}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.jump{display:flex;flex-wrap:wrap;gap:4px 24px;margin-top:14px}.jump a{color:var(--lava);font-weight:700;padding:8px 0}
+.moves{display:grid;grid-template-columns:repeat(3,1fr);gap:40px 36px;margin-top:32px}
+.moves .btn{margin-bottom:16px}.moves dl{margin:14px 0 0}.moves dt{font-weight:700;color:var(--lava)}.moves dd{margin:0 0 12px}
+@media(max-width:760px){.moves{grid-template-columns:1fr}}
+</style></head><body>
+<header class="hero">
+<video id="v" src="arena.mp4" poster="poster.jpg" muted loop playsinline preload="metadata" aria-label="溶岩の闘技場で向かい合う青と黄色の人形の動画"></video>
+<div class="copy"><div class="wrap">
+<h1>尻相撲<span>Shiri Zumo</span></h1>
+<p class="lead">小さな台の上で、押して、かわして、バランスをくずし合うゲーム。</p>
+<div class="row"><button id="s" type="button">音を出して見る</button><button id="p" type="button">一時停止</button><a class="play" href="https://www.roblox.com/games/114638467675646/Shiri-Zumo" target="_blank" rel="noopener">Robloxで遊ぶ</a><span class="note">16歳以上が対象です</span></div>
+<nav class="jump" aria-label="目次"><a href="#play">操作</a><a href="#moves">必殺技</a><a href="#flow">試合の流れ</a><a href="#shop">お店</a><a href="#tips">コツ</a></nav>
+</div></div></header>
+<main>
+<section><div class="wrap">
+<h2>強さではなく、バランスとタイミング</h2>
+<p>足場は、2人がやっと立てる小さな丸い台だけ。足は動かせません。体をかたむけてかわし、相手がよろけた瞬間に押し返します。先に2本取ったら勝ちです。</p>
+<div class="shots">
+<figure><img src="push.jpg" alt="黄色い人形が前に沈みこんで、押す構えに入ったところ"><figcaption><h3>構えを見る</h3>相手が沈みこんだら、押してくる合図。</figcaption></figure>
+<figure><img src="dodge.jpg" alt="青い人形が引いてかわし、押した黄色い人形がよろけている。画面にDODGED! PUSH NOW!の文字"><figcaption><h3>引いてかわし、押し返す</h3>空振りした相手は大きくよろけます。ここが最大のチャンス。</figcaption></figure>
+<figure><img src="ringout.jpg" alt="青い人形がマットに落ち、黄色い人形が台の上で両手を上げている"><figcaption><h3>落ちてもマットの上</h3>溶岩は雰囲気だけ。落ちる先はマットです。</figcaption></figure>
+</div></div></section>
+<section id="play"><div class="wrap">
+<h2>かたむけて、押す</h2>
+<p>ボタンの文字は英語です。スマホでは、左のパッドに指を置いてすべらせ、右のボタンで押します。自分の人形は、いつも画面の左側にいます。</p>
+<div class="phones">
+<figure><div class="phone"><img src="wobble.jpg" alt=""><span class="pad"><i style="left:50%;top:17%">▲</i><i style="left:50%;top:83%">▼</i><i style="left:17%;top:50%">◀</i><i style="left:83%;top:50%">▶</i><i style="left:50%;top:50%">LEAN</i></span><span class="btn move" style="left:80%">STEADY</span><span class="btn push" style="left:80%">PUSH</span></div>
+<figcaption class="where"><span><b>左でかたむく</b>すべらせるほど大きく</span><span></span><span><b>右で押す</b>紫は必殺技</span></figcaption></figure>
+<figure><div class="phone"><img src="shake.jpg" alt=""><span class="btn act" style="left:50%">SHAKE</span></div>
+<figcaption class="where"><span class="mid"><b>中央で握手</b>1回押す。再戦のときは REMATCH に変わります</span></figcaption></figure>
+</div>
+<table><thead><tr><th>ボタン</th><th>パソコン</th><th>スマホ・タブレット</th><th>はたらき</th></tr></thead><tbody>
+<tr><th>LEAN<small>かたむく</small></th><td data-l="パソコン"><kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd><span class="how">または</span><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></td><td data-l="スマホ"><span class="pad"><i style="left:50%;top:17%">▲</i><i style="left:50%;top:83%">▼</i><i style="left:17%;top:50%">◀</i><i style="left:83%;top:50%">▶</i><i style="left:50%;top:50%">LEAN</i></span><span class="how">指をすべらせる</span></td><td>◀は相手から離れる、▲▼は横にかわす、▶は相手に寄る。よろけたら反対向きで立て直す</td></tr>
+<tr><th>PUSH<small>押す</small></th><td data-l="パソコン"><kbd>SPACE</kbd></td><td data-l="スマホ"><span class="btn push">PUSH<small>tap</small></span><span class="how">1回押す</span></td><td>お尻で押す。届かない位置のときはボタンが暗くなり、押し返すチャンスでは黄色く光る</td></tr>
+<tr><th>SHAKE<small>握手する</small></th><td data-l="パソコン"><kbd>E</kbd></td><td data-l="スマホ"><span class="btn act">SHAKE<small>tap</small></span><span class="how">1回押す</span></td><td>試合前のあいさつ</td></tr>
+<tr><th>REMATCH<small>もう一回</small></th><td data-l="パソコン"><kbd>E</kbd></td><td data-l="スマホ"><span class="btn act">REMATCH<small>tap</small></span><span class="how">1回押す</span></td><td>同じ相手と再戦する</td></tr>
+<tr><th>STEADY など<small>必殺技</small></th><td data-l="パソコン"><kbd>F</kbd></td><td data-l="スマホ"><span class="btn move">STEADY<small>special</small></span><span class="how">1回押す</span></td><td>付けている必殺技を使う。1本に1回まで。ポイントと交換するまでは出ない</td></tr>
+<tr><th>SHOP<small>お店</small></th><td data-l="パソコン"><kbd>Q</kbd></td><td data-l="スマホ"><span class="btn act">SHOP</span><span class="how">左下のボタンを押す</span></td><td>メダルをアイテムに、ポイントを必殺技に交換して、付けかえる。試合の間は開かない</td></tr>
+<tr><th>HOW TO PLAY<small>遊び方</small></th><td data-l="パソコン"><kbd>H</kbd></td><td data-l="スマホ"><span class="btn act" style="font-size:1.3rem">HOW TO PLAY</span><span class="how">SHOPの上のボタンを押す</span></td><td>遊び方を英語で読める。MAKING OFのタブでは、ゲームができるまでの話も読める。試合の間は開かない</td></tr>
+</tbody></table>
+<h3 style="margin-top:36px">ゲームパッドで遊ぶ</h3>
+<p>左スティックか十字キーで体をかたむけ、<kbd>R2</kbd> で押します。握手と再戦は <kbd>A</kbd>、必殺技は <kbd>X</kbd>。試合の前後は、<kbd>Y</kbd> でお店、<kbd>L1</kbd> で遊び方が開き、<kbd>B</kbd> で閉じます。遊び方のページは <kbd>R1</kbd> で送ります。スティックを大きく倒すほど、大きくかわします。</p>
+<p class="note">画面の案内は、最後に触った操作に合わせて切り替わります。</p>
+</div></section>
+<section><div class="wrap">
+<h2>大きくかわすほど、自分もあぶない</h2>
+<p>矢印を押す長さと、パッドで指をすべらせる距離で、かわす大きさが変わります。大きくかわせば当たりませんが、そのまま立て直さないと自分で落ちます。</p>
+<ul class="bars" id="bars"></ul>
+<p class="note" style="margin-top:14px">計算上の対戦を400回ずつ試した割合です。かわしたあとに立て直しの操作をしない場合の数字です。</p>
+</div></section>
+<section id="moves"><div class="wrap">
+<h2>必殺技は3つ</h2>
+<p>スマホは紫のボタン、パソコンは <kbd>F</kbd>、ゲームパッドは <kbd>X</kbd> で使います。使える必殺技は1つ、1本（1ラウンド）に1回まで。どれも力が強くなる技ではなく、使うタイミングで効きます。</p>
+<div class="moves">
+<div><span class="btn move">STEADY</span><h3>ステディ：立て直す</h3><p>倒れかけた体を、ぐっと起こします。かたむきが半分以下に戻り、よろけも止まります。</p>
+<dl><dt>使いどき</dt><dd>バランス計の点が緑の外に出たとき。空振りして、よろけたとき。</dd><dt>相手に使われたら</dt><dd>その1本では、もう使えません。あわてず、もう一度くずしにいきます。</dd><dt>交換に必要なポイント</dt><dd>3ポイント</dd></dl></div>
+<div><span class="btn move">SWEEP</span><h3>スイープ：横もなぎ払う</h3><p>左右に広く届く押し。ふつうの押しの約2.6倍の幅に当たります。</p>
+<dl><dt>使いどき</dt><dd>相手が▲▼で横によけてばかりいるとき。構えが少し長いので、早めに出します。</dd><dt>相手に使われたら</dt><dd>「SWEEP! PULL BACK!」と出ます。横へ逃げず、◀で後ろに引けば空振りします。</dd><dt>交換に必要なポイント</dt><dd>5ポイント</dd></dl></div>
+<div><span class="btn move">PHANTOM</span><h3>ファントム：押すふり</h3><p>ふつうの押しと同じ構えを見せて、押しません。直後の約0.2秒だけ、すばやく押せます。</p>
+<dl><dt>使いどき</dt><dd>構えを見ると、すぐ大きくよける相手に。「FAKED! PUSH NOW!」と出た瞬間にPUSH。</dd><dt>相手に使われたら</dt><dd>構えだけでは見分けられません。大きくよけず、小さくかわして、すぐ立て直します。</dd><dt>交換に必要なポイント</dt><dd>7ポイント</dd></dl></div>
+</div>
+<h3 style="margin-top:36px">戦った数だけ強くなれる</h3>
+<p>最後まで戦うと、勝っても負けても1ポイント。ポイントは、<a href="#shop" style="color:var(--lava)">お店</a>で必殺技と交換できます。STEADYは3、SWEEPは5、PHANTOMは7ポイント。交換した技は、EQUIPで付けて使います。どの順番で選んでも、15試合ですべてそろいます。付けかえは、次の1本から効きます。</p>
+<p class="note" style="margin-top:12px">ポイント交換は、2026年12月29日の更新で始まりました。それより前に覚えた技はそのまま残り、戦った数の残りはポイントになります。</p>
+</div></section>
+<section id="flow"><div class="wrap">
+<h2>試合の流れ</h2>
+<ol class="flow">
+<li><b>相手を待つ<i>Looking for an opponent...</i></b><span>8秒待っても誰も来なければ、CPUが相手になります。</span></li>
+<li><b>握手<i>SHAKE HANDS!</i></b><span>SHAKEを押して握手。押さなくても、少し待てば進みます。</span></li>
+<li><b>背中合わせ<i>BACK TO BACK!</i></b><span>台に跳び乗って構えます。合図まではまだ押せません。</span></li>
+<li><b>勝負<i>HAKKEYOI! NOKOTTA!</i></b><span>1本45秒。台から落ちたら負けです。15秒を過ぎると足もとがだんだん不安定になり、時間切れなら、まっすぐ立っている側の勝ち。</span></li>
+<li><b>決着<i>GOOD GAME!</i></b><span>2本先取で勝ち。最後にもう一度握手して、再戦を選べます。勝てばメダル、負けても1ポイントがもらえます。</span></li>
+</ol></div></section>
+<section id="shop"><div class="wrap">
+<h2>お店でメダルとポイントを交換</h2>
+<p>メダルは、人に勝つと2枚、CPUに勝つと1枚。いつも同じ枚数で、負けても減りません。賭けや抽選、課金はなく、必要な枚数は交換する前に分かります。</p>
+<div class="shop">
+<figure><div class="panel" id="panel" role="img" aria-label="お店の画面の例。必殺技のSTEADY、SWEEP、PHANTOMと、アイテムのHEADBANDなどが並び、右側にGETやEQUIPのボタンがある"></div><figcaption class="note">左下の SHOP で開くお店（画面をもとにした図）</figcaption></figure>
+<div><h3>アイテムで変わるのは見た目だけ</h3><p>どれを付けても、強さは同じです。交換したら、その場で身につきます。</p>
+<ul class="price" id="price"></ul></div>
+</div>
+<p style="margin-top:32px">必殺技に使うポイントは、最後まで戦えば、勝っても負けても1試合で1ポイント。技の中身は<a href="#moves" style="color:var(--lava)">必殺技の章</a>にまとめました。</p>
+</div></section>
+<div class="stage" id="tips" style="margin-top:72px"><div class="wrap">
+<h2>勝つためのコツ</h2>
+<ul>
+<li><b>連打しない。</b>空振りすると自分がよろけ、押し返されて落ちやすくなります。</li>
+<li><b>◀で引いてかわし、すぐPUSH。</b>かわした直後は、いつもより速く押せます。チャンスは約0.7秒です。</li>
+<li><b>よろけたら、反対の矢印。</b>まっすぐに戻ると自動で止まるので、押しっぱなしで大丈夫です。</li>
+<li><b>押すふりでさそう。</b>PUSHのあとすぐ◀で、押すのをやめられます。</li>
+<li><b>まるいバランス計を見る。</b>点が緑の外に出たら危険。外の輪に着くと落ちます。</li>
+<li><b>「SWEEP!」と出たら◀。</b>横へ逃げず、後ろに引けばかわせます。</li>
+<li><b>合図を待つ。</b>早く押すと「TOO EARLY!」。よろけた状態で始まります。</li>
+</ul></div></div>
+<section><div class="wrap two">
+<div><h3>青と黄色の人形</h3><p>3Dプリンターで作った可動フィギュア「<a href="https://www.printables.com/model/981111-dummy-13-version-10" target="_blank" rel="noopener" style="color:inherit">Dummy 13</a>」（作者 soozafone / Gabriel Rosiak、<a href="https://creativecommons.org/licenses/by/4.0/deed.ja" target="_blank" rel="noopener" style="color:inherit">CC BY 4.0</a>）の写真をもとに、装甲の形と黒い関節をゲーム用に作り直しました。</p></div>
+<div><h3>ドン・ドン・パッ</h3><p>足踏み2回と手拍子1回だけのリズム。握手ではゆっくり始まり、合図に向けて速くなり、試合の間は最高の速さが続きます。</p></div>
+<div><h3>気迫の行司</h3><p>「見合って、見合って」で構え、「はっけよーい、のこったぁっ！」で勝負。落ちそうになると「のこった、のこった！」と声が飛びます。「Ring out!」などの進行は英語です。</p></div>
+<div><h3>写真から作った動画</h3><p>上の動画は、36枚の写真から人形を立体で再現し、溶岩の闘技場に立たせたものです。ゲーム画面とは見た目が異なります。</p></div>
+</div></section>
+</main>
+<footer><div class="wrap"><h2>公開中のゲームについて</h2>
+<p><a href="https://www.roblox.com/games/114638467675646/Shiri-Zumo" target="_blank" rel="noopener" style="color:inherit">Robloxで遊べます</a>（今は16歳以上が対象）。Robloxでの名前は「Shiri Zumo」です。1つの部屋に入れるのは6人まで。試合は1組ずつなので、待っている間はほかの人の試合を見られます。メダル、ポイント、交換した技は、次に遊ぶときも残ります。強さや時間の設定は、これから変わることがあります。</p></div></footer>
+<script>
+document.getElementById('bars').innerHTML=[['ちょん押し（0.05秒）',100,0],['小さめ（0.2秒）',15,0],['大きめ（0.4秒）',0,22],['かなり大きい（0.6秒）',0,76],['押しすぎ（0.8秒）',0,90]].map(([n,h,f])=>`<li><b>${n}</b><span><i style="width:${h}%"></i><em>当たる ${h}%</em></span><span><i style="width:${f}%"></i><em>自分で落ちる ${f}%</em></span></li>`).join('');
+document.getElementById('panel').innerHTML='<p>MEDALS 5　POINTS 5</p><p>SPECIAL MOVES</p>'+[['STEADY','EQUIPPED','on'],['SWEEP','GET 5',''],['PHANTOM','5 / 7','no']].map(r).join('')+'<p style="margin-top:14px">ITEMS</p>'+[['HEADBAND','WEARING','on'],['SHADES','GET 4',''],['CHAMPION BELT','6 MEDALS','no']].map(r).join('');
+function r([n,t,c]){return `<div><span>${n}</span><b class="${c}">${t}</b></div>`}
+document.getElementById('price').innerHTML=[['はちまき','HEADBAND',2],['サングラス','SHADES',4],['チャンピオンベルト','CHAMPION BELT',6],['まげ','TOPKNOT',8],['金の手','GOLD HANDS',12],['王冠','CROWN',20]].map(([j,e,n])=>`<li><span>${j} <small>${e}</small></span><b>${n}枚</b></li>`).join('');
+const v=document.getElementById('v'),s=document.getElementById('s'),p=document.getElementById('p');
+const ui=()=>{s.textContent=v.muted?'音を出して見る':'音を消す';p.textContent=v.paused?'再生':'一時停止'};
+['play','pause','volumechange'].forEach(e=>v.addEventListener(e,ui));
+s.onclick=()=>{v.muted=!v.muted;if(!v.muted){v.currentTime=0;v.play()}};
+p.onclick=()=>v.paused?v.play():v.pause();
+if(!matchMedia('(prefers-reduced-motion:reduce)').matches)v.play().catch(ui);
+ui();
+</script></body></html>

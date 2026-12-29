@@ -1,0 +1,149 @@
+-- ServerScriptService/BootyServer (Script)
+-- 対戦の組み合わせと、試合の計算（サーバー側が正）。見た目はすべてクライアントが描く。
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local C = require(ReplicatedStorage:WaitForChild("BootyConfig"))
+local Logic = require(ReplicatedStorage:WaitForChild("BootyLogic"))
+local inputEvent = ReplicatedStorage:WaitForChild("BootyInput")
+local stateEvent = ReplicatedStorage:WaitForChild("BootyState")
+
+Players.CharacterAutoLoads = false -- 本人のアバターは出さず、人形を操作する
+
+local queue = {} -- 待っているプレイヤー（先頭から対戦）
+local seats = {} -- seats[1]=青, seats[2]=黄。CPU のときは nil
+local match, waitT, sendT, acc = nil, 0, 0, 0
+local STEP = 1 / 60
+
+local function enqueue(player)
+	if not table.find(queue, player) then
+		table.insert(queue, player)
+	end
+end
+
+local function sideOf(player)
+	return (seats[1] == player and 1) or (seats[2] == player and 2) or nil
+end
+
+local function startMatch(a, b)
+	seats = { a, b }
+	match = Logic.new(C, function()
+		return math.random()
+	end)
+	match.cpu = { a == nil, b == nil }
+	match:emit("found", nil, b == nil and "cpu" or "player")
+end
+
+local function nameOf(side)
+	return seats[side] and seats[side].DisplayName or "CPU"
+end
+
+local function broadcast(events)
+	local snap = match and match:snapshot() or { phase = "waiting", t = waitT }
+	snap.events = events
+	if match then
+		snap.names = { nameOf(1), nameOf(2) }
+	end
+	snap.waiting = #queue
+	for _, player in ipairs(Players:GetPlayers()) do
+		snap.you = sideOf(player) or 0
+		stateEvent:FireClient(player, snap)
+	end
+end
+
+local function step(dt)
+	if not match then
+		if #queue >= 2 then
+			startMatch(table.remove(queue, 1), table.remove(queue, 1))
+		elseif #queue == 1 then
+			waitT = waitT + dt
+			if waitT >= C.CPU_WAIT then
+				startMatch(table.remove(queue, 1), nil)
+			end
+		end
+		if match then
+			waitT = 0
+		end
+		return {}
+	end
+	local events = match:step(dt)
+	-- CPU戦の終わりに人が待っていたら、再戦より人どうしの対戦を優先する
+	local humanWaiting = #queue > 0 and (match.cpu[1] or match.cpu[2])
+	if match.phase == "over" or (match.phase == "rematch" and humanWaiting) then
+		local old = seats
+		match, seats, waitT = nil, {}, 0
+		for s = 1, 2 do
+			if old[s] and old[s].Parent == Players then
+				enqueue(old[s]) -- 順番待ちの最後へ
+			end
+		end
+		table.insert(events, { name = "phase", value = "waiting" })
+	end
+	return events
+end
+
+local pending = {}
+RunService.Heartbeat:Connect(function(dt)
+	acc = math.min(acc + dt, 0.25)
+	while acc >= STEP do
+		acc = acc - STEP
+		for _, e in ipairs(step(STEP)) do
+			table.insert(pending, e)
+		end
+	end
+	sendT = sendT + dt
+	if #pending > 0 or sendT >= 1 / 20 then
+		sendT = 0
+		local out = pending
+		pending = {}
+		broadcast(out)
+	end
+end)
+
+local BUTTONS = { push = true, up = true, down = true, left = true, right = true, action = true }
+local budget = {} -- 連打スクリプト対策: 1秒あたりの入力数を制限
+inputEvent.OnServerEvent:Connect(function(player, button, down, amount)
+	if type(button) ~= "string" or not BUTTONS[button] or type(down) ~= "boolean" then
+		return
+	end
+	if type(amount) ~= "number" or amount ~= amount then
+		amount = 1
+	end
+	amount = math.clamp(amount, 0.35, 1)
+	local now, b = os.clock(), budget[player]
+	if not b or now - b.t > 1 then
+		b = { t = now, n = 0 }
+		budget[player] = b
+	end
+	b.n = b.n + 1
+	local side = sideOf(player)
+	if match and side and (b.n <= 40 or not down) then
+		match:input(side, button, down, amount)
+	end
+end)
+
+Players.PlayerAdded:Connect(enqueue)
+for _, player in ipairs(Players:GetPlayers()) do
+	enqueue(player)
+end
+Players.PlayerRemoving:Connect(function(player)
+	budget[player] = nil
+	local i = table.find(queue, player)
+	if i then
+		table.remove(queue, i)
+	end
+	local side = sideOf(player)
+	if side then
+		seats[side] = nil
+		if match then
+			if seats[3 - side] then
+				match.cpu[side] = true -- 相手が抜けたら、続きはCPUが引き継ぐ
+				match:steer(side, 0, 0)
+				match:emit("left", side)
+			else
+				match, seats, waitT = nil, {}, 0
+			end
+		end
+	end
+end)

@@ -1,0 +1,1893 @@
+<roblox version="4">
+<Item class="Workspace" referent="RBX1"><Properties><string name="Name">Workspace</string></Properties></Item>
+<Item class="Lighting" referent="RBX3"><Properties><string name="Name">Lighting</string><float name="Brightness">3</float><float name="ExposureCompensation">0.45</float><string name="TimeOfDay">13:00:00</string><float name="GeographicLatitude">-35</float><token name="Technology">3</token><bool name="GlobalShadows">true</bool><float name="FogEnd">420</float><float name="FogStart">90</float><Color3 name="Ambient"><R>0.56</R><G>0.42</G><B>0.36</B></Color3><Color3 name="OutdoorAmbient"><R>0.72</R><G>0.56</G><B>0.48</B></Color3><Color3 name="FogColor"><R>0.86</R><G>0.42</G><B>0.2</B></Color3></Properties><Item class="BloomEffect" referent="RBX2"><Properties><string name="Name">Bloom</string><float name="Intensity">0.5</float><float name="Size">20</float><float name="Threshold">1.4</float></Properties></Item>
+</Item>
+<Item class="ReplicatedStorage" referent="RBX10"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="RemoteEvent" referent="RBX4"><Properties><string name="Name">BootyInput</string></Properties></Item>
+<Item class="RemoteEvent" referent="RBX5"><Properties><string name="Name">BootyState</string></Properties></Item>
+<Item class="ModuleScript" referent="RBX6"><Properties><string name="Name">BootyConfig</string><ProtectedString name="Source"><![CDATA[-- ReplicatedStorage/BootyConfig (ModuleScript)
+-- ゲーム名・文言・数値はここだけ直せば全体に反映されます（ゲーム内の表示と音声は英語）。
+local C = {
+	TITLE = "SHIRI ZUMO",
+	TAGLINE = "Dodge, push, and keep your balance!",
+
+	MUSIC_ID = "", -- 動画と同じ曲を流すときは、Robloxにアップロードした音声の番号を入れる
+
+	NAMES = { "Blue", "Yellow" },
+	WINS_NEEDED = 2, -- 2本先取
+
+	STAND = 2.1, -- 足場の半径。2人が背中合わせでやっと立てる大きさ
+
+	-- 時間（秒）
+	SHAKE_LIMIT = 5, -- この時間で自動的に握手
+	SHAKE_TIME = 1.6,
+	TURN_TIME = 1.1,
+	READY_MIN = 1.3,
+	READY_MAX = 2.5,
+	FIGHT_LIMIT = 45, -- ここまで決まらなければ、傾きの小さい側の勝ち
+	RESULT_TIME = 3.2,
+	GOODGAME_TIME = 2.4,
+	REMATCH_LIMIT = 10,
+	CPU_WAIT = 8, -- 相手がいないとき、練習用CPUが来るまで
+	CPU_DODGE = 0.35, -- CPUが押しをかわす確率（大きいほど強い）
+	CPU_COUNTER = 0.5, -- かわしたあと、すぐ押し返す確率
+	CPU_STEADY = 0.88, -- CPUがよろけを立て直すうまさ（0〜1）
+	CPU_PAUSE = 1.0, -- CPUが次に押すまでの長さ（大きいほど弱い）
+
+	-- バランス。体の傾きは 0=まっすぐ、1=台から落ちる
+	LEAN = 16, -- 矢印で体をかたむける力
+	STRAIN = 0.35, -- かたむけ続けると、1秒ごとにこの割合ずつ倒れやすくなる
+	SNAP = 3.2, -- 押した瞬間にすばやく体を引く勢い
+	SNAP_WAIT = 0.45, -- 続けて素早く引けるまでの時間
+	SPRING = 40, -- まっすぐに戻ろうとする力
+	DAMP = 7,
+	SAFE = 0.5, -- ここまでは自然に戻る
+	TIP = 0.72, -- ここを越えると、立て直さないかぎり倒れていく
+	FALL = 20, -- 越えたあと倒れていく速さ（小さいほど、こらえる時間が長い）
+	SWAY = 1.6, -- 立っているだけで生まれる揺れ
+	TIRE_START = 15, -- この秒数から足もとがだんだん不安定になる
+	TIRE_END = 40,
+	TIRE_MIN = 0.4,
+
+	-- 押す・かわす
+	WINDUP = 0.42, -- 押す前の予備動作。相手はこれを見てかわせる
+	COOLDOWN = 0.9,
+	HIT = 7, -- 当たったとき相手が受ける勢い
+	RECOIL = 2.6, -- 当てた側にも返ってくる勢い
+	OPEN = 1.35, -- 押そうとしている相手に先に当てたときの倍率
+	WHIFF = 4, -- かわされたとき、支えを失って前へよろける勢い
+	WHIFF_PULL = 15, -- よろけている間、流され続ける力。離れる向きの矢印を押すと早く立て直せる
+	WHIFF_TIME = 1.0, -- よろけている時間＝かわした側が押し返すチャンス
+	QUICK = 0.2, -- かわした直後の押し返しの予備動作（ふつうの押しより速い）
+	CRUSH = 2.2, -- よろけている相手に当てたときの倍率
+	HIT_WIDTH = 0.3, -- 左右にこれ以上ずれると当たらない
+	HIT_REACH = 0.3, -- 2人のお尻がこれ以上離れると届かない
+	GLANCE = 5, -- 中心を外して当たったとき、横へよろける強さ
+	FALSE_START = 5.5, -- フライングすると、よろけた状態で始まる
+	-- 音楽の速さ（1分間の拍数）。握手からじわじわ速くなり、「HAKKEYOI! NOKOTTA!」で頂点。試合中はその速さを保つ
+	TEMPO_CALM = 60, -- 待ち時間・握手の始まり・終わりのあいさつ
+	TEMPO_FIGHT = 156, -- 試合中
+}
+
+-- 場面ごとに「何秒かけて、どの速さまで変えるか」。前の場面の速さから続けて変わるので、急に飛ばない
+C.TEMPO = {
+	shake = { 86, C.SHAKE_LIMIT },
+	shaking = { 106, C.SHAKE_TIME },
+	turn = { 126, C.TURN_TIME },
+	ready = { 150, C.READY_MAX }, -- 合図の時刻はくじで決まる。曲で先読みできないよう、いちばん長い場合に合わせる
+	fight = { C.TEMPO_FIGHT, 0 },
+	result = { 92, C.RESULT_TIME }, -- 歓声の中で落ち着き、次の1本へまた上がっていく
+}
+function C.tempo(phase, t, from)
+	local to = C.TEMPO[phase] or { C.TEMPO_CALM, 1.5 }
+	local k = to[2] <= 0 and 1 or math.clamp(t / to[2], 0, 1)
+	return from + (to[1] - from) * k
+end
+
+return C
+]]></ProtectedString></Properties></Item>
+<Item class="ModuleScript" referent="RBX7"><Properties><string name="Name">BootyLogic</string><ProtectedString name="Source"><![CDATA[-- ReplicatedStorage/BootyLogic (ModuleScript)
+-- 試合の進行とバランスの計算。Roblox の機能を使わない純粋な Lua なので、単体でテストできます。
+-- 進行: shake → shaking → turn → ready → fight → result → (turn … | goodgame → rematch → over)
+
+local Logic = {}
+Logic.__index = Logic
+
+-- 傾き (a, s): a は相手から離れる向きが +、s は本人の画面で上（奥）が +。
+-- 2人は画面を180度回して見ているので、同じ場所にいるとき s は互いに逆の符号になる。
+local LEANS = { up = true, down = true, left = true, right = true }
+
+local function newFighter()
+	return { a = 0, s = 0, va = 0, vs = 0, wind = -1, cool = 0, hold = {}, save = {}, amount = 1, snap = 0, off = 0, chance = 0, strain = 0, early = false, n = 0 }
+end
+
+function Logic.new(C, random)
+	local self = setmetatable({ C = C, random = random or math.random, events = {} }, Logic)
+	self.wins = { 0, 0 }
+	self.round = 1
+	self.ok = { false, false }
+	self.cpu = { false, false }
+	self.ai = { { t = 0, dodge = 0, look = 0 }, { t = 0, dodge = 0, look = 0 } }
+	self:resetRound()
+	self:setPhase("shake")
+	return self
+end
+
+function Logic:emit(name, side, value)
+	table.insert(self.events, { name = name, side = side, value = value })
+end
+
+function Logic:setPhase(p)
+	self.phase, self.t = p, 0
+	self.ok = { false, false }
+	self:emit("phase", nil, p)
+end
+
+function Logic:resetRound()
+	self.f = { newFighter(), newFighter() }
+	self.fall = nil
+	self.readyTime = self.C.READY_MIN + (self.C.READY_MAX - self.C.READY_MIN) * self.random()
+	self.winner, self.reason = nil, nil
+end
+
+-- button: "push" | "up" | "down" | "left"（相手から離れる）| "right"（相手に寄る）| "action"
+-- amount: 傾ける強さ 0.35〜1（パッドの中心からの距離。キーは常に1）
+function Logic:input(side, button, down, amount)
+	local C, p = self.C, self.phase
+	if side ~= 1 and side ~= 2 then
+		return
+	end
+	local f = self.f[side]
+	if LEANS[button] then
+		f.amount = amount or 1
+		if down and not f.hold[button] and p == "fight" then
+			local key, dir = "s", (button == "up" or button == "left") and 1 or -1
+			if button == "left" or button == "right" then
+				key = "a"
+			end
+			-- 傾きと反対の矢印は「立て直し」。まっすぐに戻ったところで自動的に止まる
+			f.save[key] = f[key] * dir < -0.2 and dir or nil
+			if not f.save[key] and f.snap <= 0 then
+				f.snap = C.SNAP_WAIT
+				f["v" .. key] = f["v" .. key] + dir * C.SNAP * f.amount
+			end
+		end
+		f.hold[button] = down and true or nil
+		-- 予備動作の間に離れる向きへ引くと、押すふり（フェイント）になる
+		if p == "fight" and button == "left" and down and f.wind >= 0 then
+			f.wind, f.cool = -1, 0.2
+			self:emit("feint", side)
+		end
+	elseif p == "shake" or p == "rematch" then
+		if down and (button == "action" or button == "push") and not self.ok[side] then
+			self.ok[side] = true
+			self:emit("ok", side)
+		end
+	elseif button == "push" and down then
+		if p == "ready" and not f.early then
+			f.early = true -- フライングは1回だけ罰
+			self:emit("early", side)
+		elseif p == "fight" and f.wind < 0 and f.cool <= 0 then
+			-- かわした直後だけ、すばやく押し返せる
+			f.wind, f.aim = 0, f.chance > 0 and C.QUICK or C.WINDUP
+			f.chance = 0
+			self:emit("wind", side)
+		end
+	end
+end
+
+-- 今押したら当たる位置にいるか。横のずれと、2人のすき間で決まる
+function Logic.inReach(C, f, o)
+	return math.abs(o.s + f.s) < C.HIT_WIDTH and o.a + f.a < C.HIT_REACH
+end
+
+function Logic:strike(side)
+	local C, f, o = self.C, self.f[side], self.f[3 - side]
+	f.wind, f.cool = -1, C.COOLDOWN
+	local off = -(o.s + f.s) -- 押した側から見た、相手の横ずれ
+	if Logic.inReach(C, f, o) then
+		local crush, open = o.off > 0, o.wind >= 0
+		local boost = crush and C.CRUSH or (open and C.OPEN or 1)
+		o.va = o.va + C.HIT * boost * (1 - 0.6 * math.abs(off) / C.HIT_WIDTH) -- 小さくても横へずれるほど、かすり当たりになる
+		o.vs = o.vs - off * C.GLANCE
+		o.off = 0
+		o.wind = -1 -- 先に当てられたら、出しかけの押しは消える
+		f.va = f.va + C.RECOIL
+		self:emit(crush and "crush" or (open and "counter" or "hit"), side, math.min(1, math.sqrt(o.a * o.a + o.s * o.s) + 0.3))
+	else
+		f.off, o.chance = C.WHIFF_TIME, C.WHIFF_TIME
+		f.va = f.va - C.WHIFF -- 支えがないので、自分の勢いでよろける
+		o.cool = 0
+		self:emit("dodge", 3 - side)
+	end
+end
+
+function Logic:stepFighter(side, dt)
+	local C, f = self.C, self.f[side]
+	f.chance = math.max(0, f.chance - dt)
+	f.cool, f.snap = math.max(0, f.cool - dt), math.max(0, f.snap - dt)
+	if f.wind >= 0 then
+		f.wind = f.wind + dt
+		if f.wind >= f.aim then
+			self:strike(side)
+		end
+	end
+	local tire = math.max(0, math.min(1, (self.t - C.TIRE_START) / (C.TIRE_END - C.TIRE_START)))
+	local grip = 1 - (1 - C.TIRE_MIN) * tire
+	-- 立っているだけの小さな揺れ（ゆっくり向きが変わる）
+	f.n = f.n + (self.random() - 0.5) * dt * 60 * 0.5
+	local sway = C.SWAY * (1 + 2 * tire)
+	local h = f.hold
+	local ia, is = (h.left and 1 or 0) - (h.right and 1 or 0), (h.up and 1 or 0) - (h.down and 1 or 0)
+	for key, dir in pairs(f.save) do
+		if key == "a" and ia ~= dir or key == "s" and is ~= dir then
+			f.save[key] = nil -- 矢印を離した
+		elseif f[key] * dir >= -0.05 then
+			f["v" .. key] = f["v" .. key] * 0.8
+			if key == "a" then
+				ia = 0
+			else
+				is = 0
+			end
+		end
+	end
+	if ia ~= 0 and is ~= 0 then
+		ia, is = ia * 0.71, is * 0.71
+	end
+	f.off = ia == 1 and 0 or math.max(0, f.off - dt)
+	local drift = f.off > 0 and C.WHIFF_PULL or 0
+	f.strain = (ia ~= 0 or is ~= 0) and f.strain + dt or 0 -- 同じ姿勢で逃げ続けることはできない
+	local power = (next(f.save) and 1 or f.amount) * C.LEAN * (1 + C.STRAIN * f.strain)
+	-- 傾きが小さい間はばねのように戻り、TIP を越えると外へ倒れていく
+	local r = math.sqrt(f.a * f.a + f.s * f.s)
+	local force = r <= C.SAFE and C.SPRING * r or C.SPRING * C.SAFE * (C.TIP - r) / (C.TIP - C.SAFE)
+	if r > C.TIP then
+		force = -C.FALL * (r - C.TIP)
+	end
+	local k = r > 1e-6 and (force > 0 and grip or 1) * force / r or 0
+	f.va = f.va + (power * ia - drift + sway * math.cos(f.n) - k * f.a - C.DAMP * f.va) * dt
+	f.vs = f.vs + (power * is + sway * math.sin(f.n) - k * f.s - C.DAMP * f.vs) * dt
+	f.a, f.s = f.a + f.va * dt, f.s + f.vs * dt
+end
+
+local function lean(f)
+	return math.sqrt(f.a * f.a + f.s * f.s)
+end
+
+function Logic:steer(side, a, s)
+	for button, on in pairs({ left = a > 0, right = a < 0, up = s > 0, down = s < 0 }) do
+		if (self.f[side].hold[button] or false) ~= on then
+			self:input(side, button, on)
+		end
+	end
+end
+
+function Logic:stepCpu(side, dt)
+	local C, ai, f, o, p = self.C, self.ai[side], self.f[side], self.f[3 - side], self.phase
+	ai.t = ai.t - dt
+	if p == "shake" or p == "rematch" then
+		if self.t > 1.2 then
+			self:input(side, "action", true)
+		end
+		return
+	elseif p ~= "fight" then
+		ai.t, ai.dodge, ai.look, ai.seen = 0.5 + self.random() * 0.7, 0, 0, false
+		return
+	end
+	-- 相手の予備動作に気づいたら、一度だけ「かわすかどうか」を決める
+	if o.wind >= 0.1 then
+		if not ai.seen then
+			ai.seen = true
+			if self.random() < C.CPU_DODGE then
+				ai.dodge = 0.2 + self.random() * 0.16
+				local pick = self.random()
+				ai.da, ai.ds = pick < 0.3 and 1 or 0, pick < 0.3 and 0 or (pick < 0.65 and 1 or -1)
+			end
+		end
+	elseif o.wind < 0 then
+		ai.seen = false
+	end
+	if ai.dodge > 0 then
+		ai.dodge = ai.dodge - dt
+		self:steer(side, ai.da, ai.ds)
+		return
+	end
+	-- 傾いたら反対へ体を戻す（ときどき見落とす）
+	ai.look = ai.look - dt
+	if ai.look <= 0 then
+		ai.look = 0.1 + self.random() * 0.12
+		local a, s = 0, 0
+		if lean(f) > 0.4 and self.random() < C.CPU_STEADY then
+			a = math.abs(f.a) > 0.25 and (f.a > 0 and -1 or 1) or 0
+			s = math.abs(f.s) > 0.25 and (f.s > 0 and -1 or 1) or 0
+		end
+		self:steer(side, a, s)
+	end
+	if f.chance > 0 and f.wind < 0 and f.cool <= 0 then -- かわせた。押し返すかどうかを一度だけ決める
+		if not ai.tried then
+			ai.tried, ai.wait = true, self.random() < C.CPU_COUNTER and 0.12 + self.random() * 0.3 or 99
+		end
+		ai.wait = ai.wait - dt
+		if ai.wait <= 0 then
+			self:input(side, "push", true)
+		end
+	elseif f.chance <= 0 then
+		ai.tried = false
+	end
+	if ai.t <= 0 and lean(f) < 0.45 then
+		self:input(side, "push", true)
+		ai.t = C.CPU_PAUSE * (0.6 + self.random() * 0.9)
+	end
+end
+
+function Logic:finish(winner, reason)
+	self.winner, self.reason = winner, reason
+	self.wins[winner] = self.wins[winner] + 1
+	-- 倒れる向き。相手のいる側へ倒れるときは、ぶつからないように横へ流す
+	local f = self.f[3 - winner]
+	local a, s = f.a, f.s
+	if reason == "time" then
+		a, s = 1, 0
+	elseif a < 0 then
+		a, s = a * 0.35, (s >= 0 and 1 or -1) * math.max(0.8, math.abs(s))
+	end
+	local r = math.max(1e-6, math.sqrt(a * a + s * s))
+	self.fall = { a = a / r, s = s / r }
+	self:setPhase("result")
+	self:emit("win", winner, reason)
+end
+
+function Logic:step(dt)
+	local C = self.C
+	self.t = self.t + dt
+	-- 先に計算される側が有利・不利にならないよう、毎回順番をくじで決める
+	local first = self.random() < 0.5 and 1 or 2
+	for _, s in ipairs({ first, 3 - first }) do
+		if self.cpu[s] then
+			self:stepCpu(s, dt)
+		end
+	end
+	local p = self.phase
+	if p == "shake" then
+		if (self.ok[1] and self.ok[2]) or self.t >= C.SHAKE_LIMIT then
+			self:setPhase("shaking")
+		end
+	elseif p == "shaking" then
+		if self.t >= C.SHAKE_TIME then
+			self:setPhase("turn")
+		end
+	elseif p == "turn" then
+		if self.t >= C.TURN_TIME then
+			self:setPhase("ready")
+		end
+	elseif p == "ready" then
+		if self.t >= self.readyTime then
+			self:setPhase("fight")
+		end
+	elseif p == "fight" then
+		if self.t <= dt * 1.5 then
+			for s = 1, 2 do
+				if self.f[s].early then
+					self.f[s].vs = self.f[s].vs + (self.random() < 0.5 and 1 or -1) * C.FALSE_START
+					self.f[s].early = false
+				end
+			end
+		end
+		self:stepFighter(first, dt)
+		self:stepFighter(3 - first, dt)
+		local r1, r2 = lean(self.f[1]), lean(self.f[2])
+		if r1 >= 1 or r2 >= 1 then
+			local loser = r1 > r2 and 1 or 2
+			local f = self.f[loser]
+			self:finish(3 - loser, f.a < 0 and "slip" or "ringout") -- 空振りの勢いで落ちたら slip
+		elseif self.t >= C.FIGHT_LIMIT and r1 ~= r2 then
+			self:finish(r1 < r2 and 1 or 2, "time") -- 時間切れは、まっすぐ立っている側の勝ち
+		end
+	elseif p == "result" then
+		if self.t >= C.RESULT_TIME then
+			if self.wins[self.winner] >= C.WINS_NEEDED then
+				self:setPhase("goodgame")
+			else
+				self.round = self.round + 1
+				self:resetRound()
+				self:setPhase("turn")
+			end
+		end
+	elseif p == "goodgame" then
+		if self.t >= C.GOODGAME_TIME then
+			self:setPhase("rematch")
+		end
+	elseif p == "rematch" then
+		if self.ok[1] and self.ok[2] then
+			self.wins, self.round = { 0, 0 }, 1
+			self:resetRound()
+			self:setPhase("turn")
+		elseif self.t >= C.REMATCH_LIMIT then
+			self:setPhase("over")
+		end
+	end
+	local out = self.events
+	self.events = {}
+	return out
+end
+
+function Logic:snapshot()
+	local function pack(f)
+		return { a = f.a, s = f.s, va = f.va, vs = f.vs, wind = f.wind >= 0 and f.wind / f.aim or -1, off = f.off > 0, chance = f.chance > 0 }
+	end
+	return {
+		phase = self.phase, t = self.t, fall = self.fall, round = self.round,
+		wins = { self.wins[1], self.wins[2] }, ok = { self.ok[1], self.ok[2] },
+		winner = self.winner, reason = self.reason, f = { pack(self.f[1]), pack(self.f[2]) },
+	}
+end
+
+return Logic
+]]></ProtectedString></Properties></Item>
+<Item class="ModuleScript" referent="RBX8"><Properties><string name="Name">BootyLava</string><ProtectedString name="Source"><![CDATA[--!native
+--!optimize 2
+-- ReplicatedStorage/BootyLava (ModuleScript)
+-- 動画と同じ「冷えた黒い岩の網目状のひび割れが光る溶岩」の絵を計算で描く。Roblox の機能は使わない（単体でテストできる）
+local Lava = {}
+
+-- 熱さ 0..255 → 色（動画の溶岩から測った色）
+local STOPS = {
+	{ 0, 30, 13, 9 }, { 40, 62, 25, 14 }, { 85, 118, 44, 17 }, { 130, 186, 72, 20 }, { 180, 238, 112, 34 }, { 225, 255, 158, 74 }, { 255, 255, 202, 132 },
+}
+function Lava.palette()
+	local lut = buffer.create(1024)
+	for h = 0, 255 do
+		local i = 1
+		while i < #STOPS - 1 and h > STOPS[i + 1][1] do
+			i = i + 1
+		end
+		local a, b = STOPS[i], STOPS[i + 1]
+		local t = (h - a[1]) / (b[1] - a[1])
+		for c = 1, 3 do
+			buffer.writeu8(lut, h * 4 + c - 1, math.floor(a[c + 1] + (b[c + 1] - a[c + 1]) * t + 0.5))
+		end
+		buffer.writeu8(lut, h * 4 + 3, 255)
+	end
+	return lut
+end
+
+local function hash(x, y, k)
+	local v = math.sin(x * 127.1 + y * 311.7 + k * 74.7) * 43758.5453
+	return v - math.floor(v)
+end
+
+-- ひび割れまでの距離（ボロノイ図の境界）。点の位置は覚えておいて使い回す
+local seen = {}
+local function crack(x, y, k)
+	local cx, cy = math.floor(x), math.floor(y)
+	local key = (cy + 500) * 4096 + cx + 500 + k * 16777216
+	local cell = seen[key]
+	if not cell then
+		cell = table.create(18)
+		for j = -1, 1 do
+			for i = -1, 1 do
+				local gx, gy = cx + i, cy + j
+				table.insert(cell, gx + 0.1 + 0.8 * hash(gx, gy, k))
+				table.insert(cell, gy + 0.1 + 0.8 * hash(gx, gy, k + 1))
+			end
+		end
+		seen[key] = cell
+	end
+	local d1, d2, ax, ay, bx, by = 9, 9, 0, 0, 0, 0
+	for i = 1, 17, 2 do
+		local px, py = cell[i] - x, cell[i + 1] - y
+		local d = px * px + py * py
+		if d < d1 then
+			d2, bx, by = d1, ax, ay
+			d1, ax, ay = d, px, py
+		elseif d < d2 then
+			d2, bx, by = d, px, py
+		end
+	end
+	local nx, ny = bx - ax, by - ay
+	local len = math.sqrt(nx * nx + ny * ny)
+	return len > 0 and ((ax + bx) * nx + (ay + by) * ny) / (2 * len) or 0
+end
+
+-- 1行ぶんの「熱さ」と「脈打つタイミング」を作る。sx, sy = 1ピクセルあたりの長さ（スタッド）。step > 1 なら粗く塗る
+function Lava.row(field, W, y, sx, sy, step)
+	local noise, exp = math.noise, math.exp
+	for x = 0, W - 1, step do
+		local u, v = x * sx / 15, y * sy / 15
+		local wx = noise(u * 0.9, v * 0.9, 3.1) * 0.55 + noise(u * 2.7, v * 2.7, 7.7) * 0.22 + noise(u * 8, v * 8, 1.3) * 0.075
+		local wy = noise(u * 0.9, v * 0.9, 13.1) * 0.55 + noise(u * 2.7, v * 2.7, 17.7) * 0.22 + noise(u * 8, v * 8, 11.3) * 0.075
+		local hot = math.clamp(0.42 + noise(u * 0.55, v * 0.55, 23.5) * 1.1, 0, 1) -- 熱い地帯ほど、ひびが太く多い
+		local rough = 0.5 + 0.5 * noise(u * 13, v * 13, 31.5) + 0.35 * noise(u * 27, v * 27, 5.5)
+		local e = crack(u + wx, v + wy, 1)
+		local w = 0.010 + 0.045 * hot * hot
+		local core = 1 / (1 + (e / w) * (e / w))
+		local halo = exp(-e / (0.035 + 0.13 * hot)) * (0.18 + 0.62 * hot * rough)
+		local f = crack(u * 2.3 + wx * 2 + 40, v * 2.3 + wy * 2, 5)
+		local fine = (1 / (1 + (f / 0.035) ^ 2) * 0.75 + exp(-f / 0.12) * 0.3 * rough) * math.clamp(hot * 1.5 - 0.25, 0.08, 1)
+		local crust = 0.07 + 0.05 * noise(u * 5, v * 5, 41.5) + 0.05 * hot
+		local h = math.clamp(crust + math.max(core, fine * 0.8) * 0.72 + halo * 0.42, 0, 1)
+		local phase = math.floor((noise(u * 1.4, v * 1.4, 51.5) * 0.5 + 0.5 + u * 0.21) * 255) % 256
+		local pair = math.floor(h * 255) + phase * 256
+		for yy = y, y + step - 1 do
+			for xx = x, x + step - 1 do
+				buffer.writeu16(field, (yy * W + xx) * 2, pair)
+			end
+		end
+	end
+end
+
+-- 帯状の範囲を、時刻 now の見た目で塗る。岩がゆっくり流れ、ひびの熱が脈打つ
+local gain = table.create(256, 1)
+function Lava.paint(out, field, lut, W, H, y0, rows, now)
+	for p = 0, 255 do
+		local a = p / 256 * math.pi * 2
+		gain[p + 1] = 0.94 + 0.17 * math.sin(now * 0.9 + a) + 0.07 * math.sin(now * 2.3 + a * 3)
+	end
+	for r = 0, rows - 1 do
+		local y = y0 + r
+		local o = r * W * 4
+		for bx = 0, W - 1, 8 do
+			local dx = math.floor(7 * math.sin(now * 0.13 + y * 0.011 + bx * 0.004) + 0.5)
+			local dy = math.floor(5 * math.sin(now * 0.10 + bx * 0.009 + y * 0.005) + 0.5)
+			local sy = math.clamp(y + dy, 0, H - 1) * W
+			for x = bx, bx + 7 do
+				local i = (sy + math.clamp(x + dx, 0, W - 1)) * 2
+				local h = buffer.readu8(field, i) * gain[buffer.readu8(field, i + 1) + 1]
+				buffer.writeu32(out, o + x * 4, buffer.readu32(lut, (h > 255 and 255 or h // 1) * 4))
+			end
+		end
+	end
+end
+
+return Lava
+]]></ProtectedString></Properties></Item>
+<Item class="ModuleScript" referent="RBX9"><Properties><string name="Name">BootyStage</string><ProtectedString name="Source"><![CDATA[-- ReplicatedStorage/BootyStage (ModuleScript)
+-- 闘技場と人形を部品から組み立てる。人形は R15 と同じ15パーツ・同じ名前の構成。
+local Stage = {}
+local TOP = 4.6 -- 台の上面の高さ
+Stage.TOP = TOP
+Stage.MAT = 1.6 -- マットの上面の高さ
+
+local BLUE, YELLOW, BLACK = Color3.fromRGB(28, 84, 214), Color3.fromRGB(246, 204, 46), Color3.fromRGB(24, 24, 28)
+Stage.COLORS = { BLUE, YELLOW }
+
+local function part(parent, name, size, cf, color, material, shape)
+	local p = Instance.new("Part")
+	p.Name, p.Size, p.CFrame, p.Color = name, size, cf, color
+	p.Material = material or Enum.Material.SmoothPlastic
+	p.Shape = shape or Enum.PartType.Block
+	p.Anchored, p.CanCollide, p.CastShadow = true, false, true
+	p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+	p.Parent = parent
+	return p
+end
+
+function Stage.build(parent, C)
+	local m = Instance.new("Model")
+	m.Name = "Arena"
+	local V, CF = Vector3.new, CFrame.new
+	-- 2人がやっと立てる、小さな丸い足場
+	local tall, up = TOP - Stage.MAT, CFrame.Angles(0, 0, math.rad(90))
+	local function disc(name, radius, thick, top, color)
+		return part(m, name, V(thick, radius * 2, radius * 2), CF(0, top - thick / 2, 0) * up, color, nil, Enum.PartType.Cylinder)
+	end
+	disc("Stand", C.STAND * 0.86, tall, TOP - 0.1, Color3.fromRGB(226, 220, 214))
+	disc("StandRim", C.STAND, 0.5, TOP - 0.02, Color3.fromRGB(205, 70, 50))
+	disc("StandTop", C.STAND - 0.16, 0.5, TOP, Color3.fromRGB(240, 236, 232))
+	disc("StandFoot", C.STAND * 1.05, 0.4, Stage.MAT + 0.4, Color3.fromRGB(205, 70, 50))
+	part(m, "Line", V(0.1, 0.04, C.STAND * 1.8), CF(0, TOP + 0.01, 0), Color3.fromRGB(205, 70, 50))
+	-- ふかふかのマット（押し出されても、ここで弾むだけ）
+	part(m, "Mat", V(50, 1.2, 27), CF(0, Stage.MAT - 0.6, 0), Color3.fromRGB(70, 150, 235))
+	for i = -2, 2 do
+		part(m, "MatSeam", V(0.2, 0.05, 27), CF(i * 10, Stage.MAT + 0.01, 0), Color3.fromRGB(230, 240, 255))
+	end
+	part(m, "Rock", V(53, 1.4, 30), CF(0, 0, 0), Color3.fromRGB(84, 62, 52), Enum.Material.Basalt)
+	-- 溶岩は遠景の雰囲気だけ。試合には関係しない
+	local lava = part(m, "Lava", V(1, 300, 300), CF(0, -1.2, 0) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(223, 73, 4), Enum.Material.Neon, Enum.PartType.Cylinder)
+	lava.CastShadow = false
+	-- 溶岩に浮かぶ黒い岩の板（すき間から光が見える）
+	local rng = Random.new(7)
+	for gx = -11, 11 do
+		for gz = -9, 5 do
+			local x, z = gx * 9 + (gz % 2) * 4.5 + rng:NextNumber(-1.4, 1.4), gz * 8 + rng:NextNumber(-1.2, 1.2)
+			if (math.abs(x) > 30 or math.abs(z) > 19) and x * x + z * z < 88 * 88 and rng:NextNumber() > 0.08 then
+				local w, d, turn = rng:NextNumber(5.6, 8), rng:NextNumber(5, 7.2), rng:NextNumber(0, 3)
+				local tone = rng:NextNumber(0.7, 1.15)
+				for q = 0, 1 do -- 2枚を斜めに重ねて、角の多い岩にする
+					local slab = part(m, "Crust", V(w, 0.7, d), CF(x, -0.75 + q * 0.03, z) * CFrame.Angles(0, turn + q * 0.8, 0), Color3.fromRGB(66 * tone, 30 * tone, 22 * tone), Enum.Material.Basalt)
+					slab.CastShadow = false
+					slab:SetAttribute("Seed", x * 0.13 + z * 0.29)
+				end
+			end
+		end
+	end
+	-- 闘技場の壁（奥の半円だけ）
+	local stone, dark = Color3.fromRGB(176, 122, 82), Color3.fromRGB(52, 32, 26)
+	local R, N = 92, 17
+	local crowd = {}
+	for i = 0, N - 1 do
+		local a = math.rad(-90 + (i / (N - 1) - 0.5) * 210)
+		local at = CFrame.lookAt(V(math.cos(a) * R, 0, math.sin(a) * R), V(0, 0, 0))
+		part(m, "Wall", V(21, 34, 4), at * CF(0, 16, 0), stone, Enum.Material.Brick)
+		part(m, "Upper", V(22.5, 20, 4), at * CF(0, 44, 7), stone, Enum.Material.Brick)
+		part(m, "Ledge", V(23, 1.4, 11), at * CF(0, 33.4, 2.5), Color3.fromRGB(150, 98, 66), Enum.Material.Slate)
+		part(m, "Arch", V(8, 13, 0.4), at * CF(0, 15, -2.1), dark)
+		part(m, "ArchTop", V(0.4, 8, 8), at * CF(0, 21.5, -2.1) * CFrame.Angles(0, math.rad(90), 0), dark, nil, Enum.PartType.Cylinder)
+		part(m, "Window", V(6, 9, 0.4), at * CF(0, 46, 4.9), Color3.fromRGB(255, 196, 140), Enum.Material.Neon)
+		if i % 2 == 1 then
+			part(m, "Banner", V(6, 15, 0.3), at * CF(10.5, 22, -2.6), Color3.fromRGB(176, 24, 28), Enum.Material.Fabric)
+			local bowl = part(m, "Bowl", V(1.4, 5, 5), at * CF(-10.5, 12, -6) * CFrame.Angles(0, 0, math.rad(90)), dark, Enum.Material.Metal, Enum.PartType.Cylinder)
+			part(m, "Pillar", V(3.4, 12, 3.4), at * CF(-10.5, 5, -6), stone, Enum.Material.Brick)
+			local fire = Instance.new("Fire")
+			local ember = part(m, "Ember", V(3.6, 0.6, 3.6), at * CF(-10.5, 12.8, -6), Color3.fromRGB(255, 150, 40), Enum.Material.Neon)
+			bowl.CastShadow = false
+			fire.Size, fire.Heat, fire.Parent = 9, 14, ember -- 傾けていない部品に付けて、炎を真上に向ける
+		end
+		for k = 1, 6 do
+			local col = Color3.fromHSV((i * 7 + k * 13) % 20 / 20, 0.35, 0.65)
+			local p = part(m, "Fan", V(1.5, 2.6, 1), at * CF(-9.5 + k * 2.9, 35.4, 0.5 + (k % 2) * 2), col)
+			p.CastShadow = false
+			table.insert(crowd, { part = p, base = p.CFrame, seed = i * 1.7 + k * 2.3 })
+		end
+	end
+	m.Parent = parent
+	return m, crowd
+end
+
+-- 骨組み: 名前, 親, 親から見た関節の位置, 関節名（各パーツの原点は自分の関節）
+local V = Vector3.new
+local RIG = {
+	{ "LowerTorso", "HumanoidRootPart", V(0, 0, 0), "Root" },
+	{ "UpperTorso", "LowerTorso", V(0, 0.3, 0), "Waist" },
+	{ "Head", "UpperTorso", V(0, 1.35, 0), "Neck" },
+}
+for _, s in ipairs({ { "Left", -1 }, { "Right", 1 } }) do
+	local n, k = s[1], s[2]
+	table.insert(RIG, { n .. "UpperArm", "UpperTorso", V(0.76 * k, 1.0, 0), n .. "Shoulder" })
+	table.insert(RIG, { n .. "LowerArm", n .. "UpperArm", V(0, -1.0, 0), n .. "Elbow" })
+	table.insert(RIG, { n .. "Hand", n .. "LowerArm", V(0, -0.92, 0), n .. "Wrist" })
+	table.insert(RIG, { n .. "UpperLeg", "LowerTorso", V(0.36 * k, -0.2, 0), n .. "Hip" })
+	table.insert(RIG, { n .. "LowerLeg", n .. "UpperLeg", V(0, -1.5, 0), n .. "Knee" })
+	table.insert(RIG, { n .. "Foot", n .. "LowerLeg", V(0, -1.25, 0), n .. "Ankle" })
+end
+Stage.LEG = 1.5 + 1.25
+Stage.HIP = 0.2 + Stage.LEG + 0.42 -- 足裏から腰まで
+
+-- 装甲の形。1行 = 水平な断面 { 高さ, 横幅の半分, 前の端z, 後ろの端z, 角の面取り, 横ずれ }。前は -Z
+local SHELL = {
+	Head = {
+		{ { 0.22, 0.13, -0.5, -0.36, 0.04 }, { 0.42, 0.22, -0.53, -0.12, 0.08 }, { 0.56, 0.27, -0.53, 0.12, 0.1 }, { 0.8, 0.3, -0.48, 0.3, 0.13 }, { 1.02, 0.28, -0.37, 0.33, 0.14 }, { 1.15, 0.2, -0.2, 0.23, 0.1 }, { 1.2, 0.09, -0.08, 0.11, 0.04 } },
+		{ { 0.06, 0.17, -0.17, 0.17, 0.04 }, { 0.3, 0.17, -0.17, 0.17, 0.04 } },
+	},
+	UpperTorso = {
+		{ { -0.02, 0.26, -0.24, 0.22, 0.08 }, { 0.2, 0.34, -0.3, 0.26, 0.09 }, { 0.42, 0.3, -0.27, 0.24, 0.08 } },
+		{ { 0.4, 0.3, -0.3, 0.26, 0.08 }, { 0.62, 0.43, -0.4, 0.32, 0.1 }, { 0.95, 0.5, -0.45, 0.34, 0.12 }, { 1.14, 0.46, -0.37, 0.32, 0.12 }, { 1.28, 0.3, -0.22, 0.24, 0.08 } },
+		{ { 0.7, 0.28, -0.5, -0.36, 0.03 }, { 0.96, 0.39, -0.53, -0.36, 0.06 }, { 1.1, 0.35, -0.46, -0.3, 0.05 } },
+		{ { 0.5, 0.09, 0.24, 0.38, 0.03, 0.17 }, { 0.92, 0.17, 0.26, 0.42, 0.05, 0.21 }, { 1.15, 0.14, 0.24, 0.37, 0.04, 0.19 } },
+		{ { 0.5, 0.09, 0.24, 0.38, 0.03, -0.17 }, { 0.92, 0.17, 0.26, 0.42, 0.05, -0.21 }, { 1.15, 0.14, 0.24, 0.37, 0.04, -0.19 } },
+	},
+	LowerTorso = {
+		{ { -0.36, 0.11, -0.16, 0.2, 0.04 }, { -0.2, 0.2, -0.27, 0.35, 0.06 }, { 0.02, 0.43, -0.33, 0.43, 0.1 }, { 0.2, 0.46, -0.3, 0.4, 0.09 }, { 0.28, 0.36, -0.24, 0.3, 0.06 } },
+	},
+	UpperArm = {
+		{ { -0.32, 0.19, -0.23, 0.23, 0.06, 0.11 }, { -0.06, 0.24, -0.28, 0.28, 0.08, 0.11 }, { 0.16, 0.19, -0.22, 0.22, 0.08, 0.09 }, { 0.25, 0.09, -0.11, 0.11, 0.04, 0.05 } },
+		{ { -0.82, 0.15, -0.18, 0.16, 0.05, 0.05 }, { -0.62, 0.2, -0.23, 0.21, 0.06, 0.05 }, { -0.35, 0.18, -0.21, 0.19, 0.06, 0.05 } },
+	},
+	LowerArm = {
+		{ { -0.76, 0.13, -0.15, 0.15, 0.04 }, { -0.5, 0.18, -0.2, 0.22, 0.06 }, { -0.12, 0.2, -0.2, 0.29, 0.06 }, { 0.08, 0.11, -0.02, 0.27, 0.04 } },
+	},
+	UpperLeg = {
+		{ { -0.42, 0.24, -0.32, 0.32, 0.08, 0.06 }, { -0.1, 0.27, -0.36, 0.36, 0.1, 0.06 }, { 0.14, 0.21, -0.25, 0.27, 0.1, 0.05 }, { 0.24, 0.09, -0.12, 0.14, 0.04, 0.03 } },
+		{ { -1.36, 0.16, -0.21, 0.14, 0.05 }, { -1.1, 0.22, -0.28, 0.22, 0.07 }, { -0.7, 0.26, -0.33, 0.28, 0.08, 0.02 }, { -0.45, 0.24, -0.3, 0.29, 0.08, 0.04 } },
+		{ { -1.64, 0.12, -0.33, -0.12, 0.04 }, { -1.46, 0.17, -0.37, -0.1, 0.06 }, { -1.27, 0.11, -0.3, -0.08, 0.04 } },
+	},
+	LowerLeg = {
+		{ { -1.0, 0.15, -0.17, 0.15, 0.04 }, { -0.72, 0.17, -0.2, 0.2, 0.05 }, { -0.4, 0.23, -0.27, 0.31, 0.08 }, { -0.15, 0.17, -0.22, 0.2, 0.06 } },
+		{ { -1.13, 0.19, -0.2, 0.19, 0.05 }, { -0.97, 0.19, -0.2, 0.19, 0.05 } },
+	},
+	Foot = {
+		{ { -0.42, 0.23, -0.68, 0.32, 0.09 }, { -0.3, 0.24, -0.66, 0.33, 0.11 }, { -0.2, 0.19, -0.36, 0.3, 0.08 }, { -0.03, 0.13, -0.12, 0.27, 0.05 } },
+	},
+}
+-- 黒い関節と骨 { "Ball"/"Box", 大きさ, 位置 }
+local BONE = {
+	Head = { { "Ball", V(0.32, 0.32, 0.32), V(0, 0, 0) }, { "Ball", V(0.32, 0.32, 0.32), V(0, 0.4, 0) }, { "Box", V(0.12, 0.12, 0.1), V(0, 0.18, 0.2) } },
+	UpperTorso = { { "Ball", V(0.44, 0.44, 0.44), V(0, 0, 0) }, { "Box", V(1.3, 0.24, 0.24), V(0, 1.0, 0) } },
+	LowerTorso = { { "Box", V(0.8, 0.22, 0.26), V(0, -0.18, 0) }, { "Box", V(0.1, 0.1, 0.06), V(0, 0.06, 0.41) } },
+	UpperArm = { { "Ball", V(0.44, 0.44, 0.44), V(0, 0, 0) }, { "Box", V(0.2, 0.9, 0.24), V(0, -0.5, 0) } },
+	LowerArm = { { "Ball", V(0.36, 0.36, 0.36), V(0, 0, 0) }, { "Box", V(0.2, 0.75, 0.16), V(0, -0.48, 0) } },
+	Hand = { { "Ball", V(0.24, 0.24, 0.24), V(0, 0, 0) }, { "Box", V(0.32, 0.34, 0.34), V(0, -0.25, -0.03) }, { "Box", V(0.075, 0.2, 0.12), V(-0.12, -0.34, -0.22) }, { "Box", V(0.075, 0.2, 0.12), V(-0.04, -0.34, -0.23) }, { "Box", V(0.075, 0.2, 0.12), V(0.04, -0.34, -0.23) }, { "Box", V(0.075, 0.2, 0.12), V(0.12, -0.34, -0.22) } },
+	UpperLeg = { { "Ball", V(0.42, 0.42, 0.42), V(0, 0, 0) }, { "Box", V(0.24, 1.2, 0.24), V(0, -0.8, 0.04) } },
+	LowerLeg = { { "Ball", V(0.38, 0.38, 0.38), V(0, 0, 0) }, { "Box", V(0.36, 0.26, 0.17), V(0, -0.82, 0) }, { "Box", V(0.2, 1.0, 0.24), V(0, -0.6, 0.06) } },
+	Foot = { { "Ball", V(0.32, 0.32, 0.32), V(0, 0, 0) } },
+}
+
+local AssetService = game:GetService("AssetService")
+Stage.meshOk = true
+local meshCache = {}
+
+local function ringPoints(r, limb)
+	local y, hx, z0, z1, c, xc = r[1], r[2], r[3], r[4], r[5], limb and 0 or (r[6] or 0)
+	c = math.min(c, hx * 0.95, (z1 - z0) * 0.48)
+	return {
+		V(xc + hx, y, z0 + c), V(xc + hx - c, y, z0), V(xc - hx + c, y, z0), V(xc - hx, y, z0 + c),
+		V(xc - hx, y, z1 - c), V(xc - hx + c, y, z1), V(xc + hx - c, y, z1), V(xc + hx, y, z1 - c),
+	}
+end
+
+-- 断面をつないで、面のはっきりした立体を作る（アップロード不要の EditableMesh）。
+-- 同時に作れる数に上限があるので、1部位を1つにまとめ、左右と2体で使い回す
+local SHARE = { LowerArm = "LowerLeg" } -- 上限に収めるため、前腕はすねと同じ形を縮めて使う
+local shellFor
+function shellFor(kind, limb)
+	if SHARE[kind] then
+		local p = shellFor(SHARE[kind], limb)
+		p.Size = Vector3.new(0.4, 0.86, 0.46)
+		return p, Vector3.new(0, -0.34, 0.04)
+	end
+	local groups, lo, hi = {}, V(9, 9, 9), V(-9, -9, -9)
+	for g, rings in ipairs(SHELL[kind]) do
+		groups[g] = {}
+		for i, r in ipairs(rings) do
+			groups[g][i] = ringPoints(r, limb)
+			for _, p in ipairs(groups[g][i]) do
+				lo, hi = lo:Min(p), hi:Max(p)
+			end
+		end
+	end
+	local center, size = (lo + hi) / 2, hi - lo
+	if meshCache[kind] == nil and Stage.meshOk then
+		local ok, result = pcall(function()
+			local mesh = AssetService:CreateEditableMesh()
+			assert(mesh, "EditableMesh budget reached at " .. kind)
+			local function tri(a, b, c, inner)
+				if (b - a):Cross(c - a):Dot((a + b + c) / 3 - inner) < 0 then
+					b, c = c, b -- 面を外向きにそろえる
+				end
+				mesh:AddTriangle(mesh:AddVertex(a - center), mesh:AddVertex(b - center), mesh:AddVertex(c - center))
+			end
+			for _, pts in ipairs(groups) do
+				local mid = (pts[1][1] + pts[1][5] + pts[#pts][1] + pts[#pts][5]) / 4
+				for i = 1, #pts - 1 do
+					local a, b, inner = pts[i], pts[i + 1], Vector3.zero
+					for k = 1, 8 do
+						inner = inner + (a[k] + b[k]) / 16
+					end
+					for k = 1, 8 do
+						local n = k % 8 + 1
+						tri(a[k], a[n], b[k], inner)
+						tri(b[k], a[n], b[n], inner)
+					end
+				end
+				for _, e in ipairs({ pts[1], pts[#pts] }) do
+					for k = 2, 7 do
+						tri(e[1], e[k], e[k + 1], mid)
+					end
+				end
+			end
+			return AssetService:CreateMeshPartAsync(Content.fromObject(mesh))
+		end)
+		if ok then
+			meshCache[kind] = result
+			print("[BOOTY_MESH] ok:", kind)
+		else
+			Stage.meshOk = false
+			warn("[BOOTY_MESH] fallback to blocks:", result)
+		end
+	end
+	local p = meshCache[kind] and meshCache[kind]:Clone() or Instance.new("Part")
+	p.Size = size
+	return p, center
+end
+local SIDE_SHIFT = { UpperArm = 0.08, UpperLeg = 0.045 }
+
+-- 動画と同じ、ひび割れの光る溶岩を床に貼る。作れない環境では nil を返し、部品だけの溶岩を使う
+local function lavaFloor(arena)
+	local W, H, SX, SZ = 1024, 768, 184, 124
+	local ok, image = pcall(function()
+		return game:GetService("AssetService"):CreateEditableImage({ Size = Vector2.new(W, H) })
+	end)
+	if not ok or not image then
+		warn("[BOOTY_LAVA] fallback to parts:", image)
+		return nil
+	end
+	local Lava = require(script.Parent:WaitForChild("BootyLava"))
+	local floor = part(arena, "LavaFloor", Vector3.new(SX, 0.2, SZ), CFrame.new(0, -0.6, -32), Color3.fromRGB(38, 16, 11), Enum.Material.Basalt)
+	floor.CastShadow = false
+	local gui = Instance.new("SurfaceGui")
+	gui.Face, gui.CanvasSize, gui.LightInfluence, gui.Brightness, gui.MaxDistance = Enum.NormalId.Top, Vector2.new(W, H), 0, 1.15, 1000
+	gui.Enabled, gui.Parent = false, floor
+	local label = Instance.new("ImageLabel")
+	label.Size, label.BackgroundTransparency, label.BorderSizePixel = UDim2.fromScale(1, 1), 1, 0
+	label.ImageContent, label.Parent = Content.fromObject(image), gui
+	local field, lut, ROWS = buffer.create(W * H * 2), Lava.palette(), 24
+	local band, at = buffer.create(W * ROWS * 4), 0
+	-- まず粗い絵をすぐ出し、手前（奥行きの下の方）から順に細かく描き直す
+	local FRONT, STEP, done, last = 480, 4, 0, os.clock()
+	local COARSE = H / STEP
+	return function(now)
+		local t0 = os.clock()
+		local budget = math.clamp((t0 - last) * 0.45, 0.006, 0.04)
+		last = t0
+		while done < COARSE + H and os.clock() - t0 < budget do
+			if done < COARSE then
+				Lava.row(field, W, done * STEP, SX / W, SZ / H, STEP)
+			else
+				local i = done - COARSE
+				Lava.row(field, W, i < FRONT and FRONT - 1 - i or i, SX / W, SZ / H, 1)
+			end
+			done = done + 1
+			if done == COARSE + H then
+				print("[BOOTY_LAVA] ok")
+			end
+		end
+		if done >= COARSE then
+			gui.Enabled = true
+			Lava.paint(band, field, lut, W, H, at, ROWS, now)
+			image:WritePixelsBuffer(Vector2.new(0, at), Vector2.new(W, ROWS), band)
+			at = (at + ROWS) % H
+		end
+	end
+end
+
+-- 溶岩を煮えたぎらせる（各プレイヤーの画面だけで動かす飾り）。戻り値を毎フレーム呼ぶ
+function Stage.boil(arena)
+	local V, CF, rng = Vector3.new, CFrame.new, Random.new(3)
+	local HOT, DEEP = Color3.fromRGB(240, 76, 4), Color3.fromRGB(188, 44, 2) -- 発光で明るくなる分、濃いめのオレンジにする
+	local lava = arena:FindFirstChild("Lava")
+	local paintFloor = lavaFloor(arena)
+	local function spot(far) -- 台とマットを避けた場所
+		local x, z
+		repeat
+			x, z = rng:NextNumber(-78, 78), rng:NextNumber(-74, far or 26)
+		until (math.abs(x) > 32 or z < -21) and x * x + z * z < 84 * 84
+		return x, z
+	end
+	local function blob(name, y) -- 丸くつぶれた形にできる、光るかたまり
+		local p = part(arena, name, V(1, 1, 1), CF(0, y or -20, 0), HOT, Enum.Material.Neon)
+		p.CastShadow = false
+		local mesh = Instance.new("SpecialMesh")
+		mesh.MeshType, mesh.Parent = Enum.MeshType.Sphere, p
+		return p
+	end
+	local function ease(x)
+		x = math.clamp(x, 0, 1)
+		return x * x * (3 - 2 * x)
+	end
+	-- 岩のすき間を、ねっとり盛り上がりながら流れる溶岩。芯ほど熱く明るい
+	local flows = {}
+	for i = 1, paintFloor and 0 or 44 do
+		local x, z = spot()
+		flows[i] = { skin = blob("Flow"), core = blob("Flow"), x = x, z = z, r = rng:NextNumber(8, 17), seed = rng:NextNumber(0, 6.28), turn = rng:NextNumber(-0.5, 0.5) }
+	end
+	local slabs, slabParts, slabFrames = {}, {}, {}
+	for _, p in ipairs(arena:GetChildren()) do
+		if p.Name == "Crust" and paintFloor then
+			p:Destroy()
+		elseif p.Name == "Crust" then
+			table.insert(slabs, { base = p.CFrame, seed = p:GetAttribute("Seed") })
+			table.insert(slabParts, p)
+		end
+	end
+	local function spray(host, props)
+		local e = Instance.new("ParticleEmitter")
+		e.Texture = "rbxasset://textures/particles/fire_main.dds"
+		e.LightEmission, e.Rate = 0.8, 0
+		for k, v in pairs(props) do
+			e[k] = v
+		end
+		e.Parent = host
+		return e
+	end
+	local fade = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.7, 0.2), NumberSequenceKeypoint.new(1, 1) })
+	-- ゆっくりふくらみ、重たく弾けて、糸を引いて垂れる泡
+	local bubbles = {}
+	for i = 1, paintFloor and 7 or 26 do
+		local b = { dome = blob("Bubble"), strand = blob("Strand"), drip = blob("Drip"), t0 = -rng:NextNumber(0, 6) }
+		if i <= 10 then
+			b.light = Instance.new("PointLight")
+			b.light.Color, b.light.Range, b.light.Brightness, b.light.Shadows, b.light.Parent = HOT, 16, 0, false, b.dome
+		end
+		bubbles[i] = b
+	end
+	-- 立ちのぼる火の粉
+	for _, x in ipairs({ -55, 0, 55 }) do
+		local host = part(arena, "Embers", V(50, 0.2, 40), CF(x, -0.5, -45), HOT)
+		host.Transparency = 1
+		spray(host, {
+			Color = ColorSequence.new(Color3.fromRGB(255, 120, 20), Color3.fromRGB(200, 40, 0)), Transparency = fade, Rate = 22,
+			Size = NumberSequence.new(0.4, 0.1), Lifetime = NumberRange.new(4, 7), Speed = NumberRange.new(2, 5),
+			SpreadAngle = Vector2.new(20, 20), EmissionDirection = Enum.NormalId.Top,
+		})
+	end
+	if paintFloor then -- 壁ぎわに立ちこめる、熱で光るもや
+		for _, x in ipairs({ -60, -20, 20, 60 }) do
+			local host = part(arena, "Haze", V(44, 0.2, 14), CF(x, 1, -72 + math.abs(x) * 0.25), HOT)
+			host.Transparency = 1
+			spray(host, {
+				Texture = "rbxasset://textures/particles/smoke_main.dds", LightEmission = 0.6, LightInfluence = 0, Rate = 5,
+				Color = ColorSequence.new(Color3.fromRGB(255, 120, 40)), Size = NumberSequence.new(12, 22), Lifetime = NumberRange.new(6, 9),
+				Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.86), NumberSequenceKeypoint.new(1, 1) }),
+				Speed = NumberRange.new(0.6, 1.6), SpreadAngle = Vector2.new(30, 30), RotSpeed = NumberRange.new(-8, 8), Rotation = NumberRange.new(0, 360), EmissionDirection = Enum.NormalId.Top,
+			})
+		end
+	end
+	local SWELL, SAG = 0.62, 0.14 -- 1周のうち、ふくらむ割合と、弾けてつぶれる割合
+	local LEVEL, frame = -0.72, 0
+	return function(now)
+		frame = frame + 1
+		if paintFloor then
+			paintFloor(now)
+		end
+		lava.Color = DEEP:Lerp(HOT, 0.35 + 0.2 * math.sin(now * 0.7))
+		for i, b in ipairs(bubbles) do
+			local a = b.life and (now - b.t0) / b.life or 2
+			if a >= 1 then -- 次の場所でまたふくらみ始める
+				b.x, b.z = spot(-18)
+				b.life, b.size = rng:NextNumber(5, 9), paintFloor and rng:NextNumber(0.9, 1.7) or rng:NextNumber(3, 7)
+				b.t0 = now - (b.seen and 0 or rng:NextNumber(0, 5))
+				b.seen, b.lean = true, rng:NextNumber(-0.25, 0.25)
+				a = (now - b.t0) / b.life
+			end
+			local up = ease(a / SWELL)
+			local burst = math.clamp((a - SWELL) / SAG, 0, 1)
+			local sink = ease((a - SWELL) / (1 - SWELL))
+			local wobble = 1 + 0.035 * math.sin(now * 2.6 + i) * up
+			-- 膜: 冷めた暗い皮が、薄く伸びるほど明るくなる。弾けると横に広がって沈む
+			local w = b.size * (0.35 + 0.65 * up) * (1 + 0.45 * ease(burst)) * wobble
+			local h = b.size * 0.95 * up * (1 - 0.86 * ease(burst)) * (1 - sink * 0.9) / wobble
+			b.dome.Size = V(w, math.max(0.1, h), w)
+			b.dome.CFrame = CF(b.x, LEVEL, b.z)
+			b.dome.Color = DEEP:Lerp(HOT, 0.1 + 0.9 * up * (1 - 0.7 * sink))
+			-- 糸: 弾けた勢いで伸び上がり、重さで傾いて、ゆっくり戻る
+			local rise = paintFloor and 0 or math.sin(math.pi * math.clamp((a - SWELL) / 0.26, 0, 1) ^ 0.6)
+			local tall, thin = b.size * 1.05 * rise, b.size * (0.42 - 0.2 * rise)
+			local stem = CF(b.x, LEVEL, b.z) * CFrame.Angles(b.lean * (0.4 + sink), 0, b.lean)
+			b.strand.Size = V(thin, math.max(0.1, tall * 1.5), thin)
+			b.strand.CFrame = rise > 0.01 and stem or CF(b.x, -6, b.z)
+			-- しずく: 糸の先の重い玉
+			local ball = b.size * 0.19 * math.min(1, rise * 1.6)
+			b.drip.Size = V(ball, ball * 1.25, ball)
+			b.drip.CFrame = rise > 0.01 and stem * CF(0, tall * 0.74, 0) or CF(b.x, -6, b.z)
+			b.strand.Color, b.drip.Color = HOT, HOT
+			if b.light then
+				b.light.Brightness = 2.2 * up * (1 - sink)
+			end
+		end
+		if frame % 2 == 0 then
+			for _, f in ipairs(flows) do
+				local w = 0.5 + 0.5 * math.sin(now * 0.42 + f.seed)
+				local at = CF(f.x + math.sin(now * 0.07 + f.seed) * 6, LEVEL, f.z + math.cos(now * 0.05 + f.seed * 2) * 3) * CFrame.Angles(0, f.turn + 0.15 * math.sin(now * 0.1 + f.seed), 0)
+				local len, wide = f.r * (0.85 + 0.35 * w), f.r * (0.5 - 0.1 * w)
+				f.skin.Size = V(len, 0.25 + 0.7 * w, wide)
+				f.skin.CFrame, f.skin.Color = at, DEEP:Lerp(HOT, 0.45 + 0.25 * w)
+				f.core.Size = V(len * 0.72, 0.4 + 0.95 * w, wide * 0.55)
+				f.core.CFrame, f.core.Color = at, DEEP:Lerp(HOT, 0.75 + 0.25 * w)
+			end
+		else -- 岩の板は、重い溶岩に乗ってゆっくり傾きながら運ばれる
+			for i, s in ipairs(slabs) do
+				local k = s.seed
+				slabFrames[i] = CF(math.sin(now * 0.08 + k) * 2.4, 0.14 * math.sin(now * 0.6 + k * 3), math.cos(now * 0.06 + k) * 1.8)
+					* s.base * CFrame.Angles(0.05 * math.sin(now * 0.5 + k * 2), 0.12 * math.sin(now * 0.1 + k), 0.05 * math.cos(now * 0.43 + k * 5))
+			end
+			workspace:BulkMoveTo(slabParts, slabFrames, Enum.BulkMoveMode.FireCFrameChanged)
+		end
+	end
+end
+
+function Stage.rig(parent, side)
+	local model = Instance.new("Model")
+	model.Name = side == 1 and "Blue" or "Yellow"
+	local parts, joints = {}, {}
+	local root = part(model, "HumanoidRootPart", V(0.4, 0.4, 0.4), CFrame.new(0, 50, 0), BLACK)
+	root.Transparency = 1
+	parts.HumanoidRootPart, model.PrimaryPart = root, root
+	local function attach(to, p, offset, color, name)
+		p.Name, p.Color, p.Material = name, color, Enum.Material.SmoothPlastic
+		p.Reflectance = 0.03
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.Massless = false, false, false, false, true
+		p.CFrame = to.CFrame * CFrame.new(offset)
+		p.Parent = model
+		local w = Instance.new("Weld")
+		w.Part0, w.Part1, w.C0, w.Parent = to, p, CFrame.new(offset), p
+	end
+	for _, d in ipairs(RIG) do
+		local name, up = d[1], parts[d[2]]
+		local p = part(model, name, V(0.2, 0.2, 0.2), root.CFrame, BLACK)
+		p.Transparency, p.Anchored, p.Massless = 1, false, true
+		local j = Instance.new("Motor6D")
+		j.Name, j.Part0, j.Part1, j.C0, j.Parent = d[4], up, p, CFrame.new(d[3]), p
+		joints[d[4]] = { motor = j, c0 = j.C0 }
+		parts[name] = p
+		local kind = string.gsub(string.gsub(name, "Left", ""), "Right", "")
+		local mirror = string.find(name, "Left") and -1 or 1
+		local limb = kind ~= name
+		if SHELL[kind] then -- 手は黒い指の部品だけで作る（EditableMesh は8個まで）
+			local shell, center = shellFor(kind, limb)
+			attach(p, shell, center + V((SIDE_SHIFT[kind] or 0) * mirror, 0, 0), Stage.COLORS[side], "Armor")
+		end
+		for _, b in ipairs(BONE[kind]) do
+			local bone = Instance.new("Part")
+			bone.Shape = b[1] == "Ball" and Enum.PartType.Ball or Enum.PartType.Block
+			bone.Size = b[2]
+			attach(p, bone, b[3], BLACK, "Joint")
+		end
+	end
+	model.Parent = parent
+	return { model = model, root = root, joints = joints, parts = parts }
+end
+
+return Stage
+]]></ProtectedString></Properties></Item>
+</Item>
+<Item class="ServerScriptService" referent="RBX12"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX11"><Properties><string name="Name">BootyServer</string><ProtectedString name="Source"><![CDATA[-- ServerScriptService/BootyServer (Script)
+-- 対戦の組み合わせと、試合の計算（サーバー側が正）。見た目はすべてクライアントが描く。
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local C = require(ReplicatedStorage:WaitForChild("BootyConfig"))
+local Logic = require(ReplicatedStorage:WaitForChild("BootyLogic"))
+local inputEvent = ReplicatedStorage:WaitForChild("BootyInput")
+local stateEvent = ReplicatedStorage:WaitForChild("BootyState")
+
+Players.CharacterAutoLoads = false -- 本人のアバターは出さず、人形を操作する
+
+local queue = {} -- 待っているプレイヤー（先頭から対戦）
+local seats = {} -- seats[1]=青, seats[2]=黄。CPU のときは nil
+local match, waitT, sendT, acc = nil, 0, 0, 0
+local STEP = 1 / 60
+
+local function enqueue(player)
+	if not table.find(queue, player) then
+		table.insert(queue, player)
+	end
+end
+
+local function sideOf(player)
+	return (seats[1] == player and 1) or (seats[2] == player and 2) or nil
+end
+
+local function startMatch(a, b)
+	seats = { a, b }
+	match = Logic.new(C, function()
+		return math.random()
+	end)
+	match.cpu = { a == nil, b == nil }
+	match:emit("found", nil, b == nil and "cpu" or "player")
+end
+
+local function nameOf(side)
+	return seats[side] and seats[side].DisplayName or "CPU"
+end
+
+local function broadcast(events)
+	local snap = match and match:snapshot() or { phase = "waiting", t = waitT }
+	snap.events = events
+	if match then
+		snap.names = { nameOf(1), nameOf(2) }
+	end
+	snap.waiting = #queue
+	for _, player in ipairs(Players:GetPlayers()) do
+		snap.you = sideOf(player) or 0
+		stateEvent:FireClient(player, snap)
+	end
+end
+
+local function step(dt)
+	if not match then
+		if #queue >= 2 then
+			startMatch(table.remove(queue, 1), table.remove(queue, 1))
+		elseif #queue == 1 then
+			waitT = waitT + dt
+			if waitT >= C.CPU_WAIT then
+				startMatch(table.remove(queue, 1), nil)
+			end
+		end
+		if match then
+			waitT = 0
+		end
+		return {}
+	end
+	local events = match:step(dt)
+	-- CPU戦の終わりに人が待っていたら、再戦より人どうしの対戦を優先する
+	local humanWaiting = #queue > 0 and (match.cpu[1] or match.cpu[2])
+	if match.phase == "over" or (match.phase == "rematch" and humanWaiting) then
+		local old = seats
+		match, seats, waitT = nil, {}, 0
+		for s = 1, 2 do
+			if old[s] and old[s].Parent == Players then
+				enqueue(old[s]) -- 順番待ちの最後へ
+			end
+		end
+		table.insert(events, { name = "phase", value = "waiting" })
+	end
+	return events
+end
+
+local pending = {}
+RunService.Heartbeat:Connect(function(dt)
+	acc = math.min(acc + dt, 0.25)
+	while acc >= STEP do
+		acc = acc - STEP
+		for _, e in ipairs(step(STEP)) do
+			table.insert(pending, e)
+		end
+	end
+	sendT = sendT + dt
+	if #pending > 0 or sendT >= 1 / 20 then
+		sendT = 0
+		local out = pending
+		pending = {}
+		broadcast(out)
+	end
+end)
+
+local BUTTONS = { push = true, up = true, down = true, left = true, right = true, action = true }
+local budget = {} -- 連打スクリプト対策: 1秒あたりの入力数を制限
+inputEvent.OnServerEvent:Connect(function(player, button, down, amount)
+	if type(button) ~= "string" or not BUTTONS[button] or type(down) ~= "boolean" then
+		return
+	end
+	if type(amount) ~= "number" or amount ~= amount then
+		amount = 1
+	end
+	amount = math.clamp(amount, 0.35, 1)
+	local now, b = os.clock(), budget[player]
+	if not b or now - b.t > 1 then
+		b = { t = now, n = 0 }
+		budget[player] = b
+	end
+	b.n = b.n + 1
+	local side = sideOf(player)
+	if match and side and (b.n <= 40 or not down) then
+		match:input(side, button, down, amount)
+	end
+end)
+
+Players.PlayerAdded:Connect(enqueue)
+for _, player in ipairs(Players:GetPlayers()) do
+	enqueue(player)
+end
+Players.PlayerRemoving:Connect(function(player)
+	budget[player] = nil
+	local i = table.find(queue, player)
+	if i then
+		table.remove(queue, i)
+	end
+	local side = sideOf(player)
+	if side then
+		seats[side] = nil
+		if match then
+			if seats[3 - side] then
+				match.cpu[side] = true -- 相手が抜けたら、続きはCPUが引き継ぐ
+				match:steer(side, 0, 0)
+				match:emit("left", side)
+			else
+				match, seats, waitT = nil, {}, 0
+			end
+		end
+	end
+end)
+]]></ProtectedString></Properties></Item>
+</Item>
+<Item class="Players" referent="RBX13"><Properties><string name="Name">Players</string><bool name="CharacterAutoLoads">false</bool></Properties></Item>
+<Item class="StarterPlayer" referent="RBX16"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX15"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX14"><Properties><string name="Name">BootyClient</string><ProtectedString name="Source"><![CDATA[-- StarterPlayerScripts/BootyClient (LocalScript)
+-- 見た目・音・操作。試合の結果はサーバーが決め、ここでは描くだけ。
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
+local StarterGui = game:GetService("StarterGui")
+local UserInputService = game:GetService("UserInputService")
+
+local C = require(ReplicatedStorage:WaitForChild("BootyConfig"))
+local Logic = require(ReplicatedStorage:WaitForChild("BootyLogic"))
+local Stage = require(ReplicatedStorage:WaitForChild("BootyStage"))
+local inputEvent = ReplicatedStorage:WaitForChild("BootyInput")
+local stateEvent = ReplicatedStorage:WaitForChild("BootyState")
+local player = Players.LocalPlayer
+local gui0 = player:WaitForChild("PlayerGui")
+
+local world = Instance.new("Folder")
+world.Name = "BootyWorld"
+world.Parent = workspace
+local arena, crowd = Stage.build(world, C)
+local boil = Stage.boil(arena)
+local rigs = { Stage.rig(world, 1), Stage.rig(world, 2) }
+
+---------------------------------------------------------------- 音
+local function sound(id, volume, speed)
+	local s = Instance.new("Sound")
+	s.SoundId, s.Volume, s.PlaybackSpeed, s.Parent = "rbxasset://sounds/" .. id, volume, speed, SoundService
+	return s
+end
+local SFX = {
+	hit = sound("action_jump_land.mp3", 1.6, 0.8),
+	big = sound("impact_explosion_03.mp3", 0.35, 1.5),
+	block = sound("action_footsteps_plastic.mp3", 1, 1.4),
+	boing = sound("action_jump.mp3", 1.2, 0.8),
+	up = sound("action_get_up.mp3", 0.8, 1),
+}
+local function play(name, speed)
+	local s = SFX[name]
+	if speed then
+		s.PlaybackSpeed = speed
+	end
+	s.TimePosition = 0
+	s:Play()
+end
+
+-- ゲーム内BGM: 標準の効果音を重ねて「ドン・ドン・パッ」だけをその場で演奏する（速さは BootyConfig の TEMPO で決まり、握手から試合の合図へ向けて加速。1小節=16分音符16個）
+local music = nil -- 曲をアップロードしたら BootyConfig の MUSIC_ID に番号を入れる
+if C.MUSIC_ID ~= "" then
+	music = sound("", 0.5, 1)
+	music.SoundId, music.Looped = "rbxassetid://" .. C.MUSIC_ID, true
+	music:Play()
+end
+local band = Instance.new("SoundGroup") -- 音楽だけまとめて音量を変える
+band.Name, band.Volume, band.Parent = "BootyBand", 0, SoundService
+local function effect(class, order, props)
+	local e = Instance.new(class)
+	e.Priority = order
+	for k, v in pairs(props) do
+		e[k] = v
+	end
+	e.Parent = band
+	return e
+end
+effect("EqualizerSoundEffect", 3, { LowGain = 6, MidGain = 0, HighGain = -3 }) -- 床が鳴る低音
+local reverb = effect("ReverbSoundEffect", 2, { DecayTime = 3, Density = 1, Diffusion = 1, DryLevel = 0, WetLevel = -2 }) -- 石の闘技場の響き
+effect("CompressorSoundEffect", 1, { Threshold = -16, Ratio = 4, Attack = 0.012, Release = 0.12, GainMakeup = 3 }) -- 大勢がそろった圧力感
+local function instrument(id, volume, voices)
+	local t = { n = 0 }
+	for i = 1, voices do
+		t[i] = sound(id, volume, 1)
+		t[i].SoundGroup = band
+	end
+	return t
+end
+local function note(ins, speed, volume, delay, cut)
+	ins.n = ins.n % #ins + 1
+	local s = ins[ins.n]
+	local function go()
+		s.PlaybackSpeed, s.Volume = speed, volume
+		s.TimePosition = 0.036 -- 効果音の頭の無音を飛ばして、打点をそろえる
+		s:Play()
+		if cut then -- 水音のしっぽを切り、手が当たる瞬間の「パッ」だけを使う
+			ins.turn = ins.turn or {}
+			local id = (ins.turn[s] or 0) + 1
+			ins.turn[s] = id
+			task.delay(cut, function()
+				if ins.turn[s] == id then
+					s:Stop()
+				end
+			end)
+		end
+	end
+	if delay and delay > 0.004 then
+		task.delay(delay, go)
+	else
+		go()
+	end
+end
+local STOMP = { [0] = 1, [2] = 1, [8] = 1, [10] = 1 } -- ドン・ドン
+local CLAP = { [4] = 1, [12] = 1 } -- パッ
+local kit = {
+	boom = instrument("impact_explosion_03.mp3", 0.3, 4), -- 地響き
+	drum = instrument("impact_explosion_03.mp3", 0.3, 4), -- 客席の床
+	foot = instrument("action_jump_land.mp3", 1, 36),
+	clap = instrument("impact_water.mp3", 0.3, 20),
+	snap = instrument("action_jump_land.mp3", 1, 12),
+}
+local beatIndex, beatNext, bpm, bpmFrom, bandPhase = 0, 0, C.TEMPO_CALM, C.TEMPO_CALM, ""
+local function playBand(now, level, phase, t)
+	if phase ~= bandPhase then
+		bandPhase, bpmFrom = phase, bpm
+		if phase == "shake" then -- 出会いの握手は、いちばんゆっくりから
+			bpm, bpmFrom = C.TEMPO_CALM, C.TEMPO_CALM
+		end
+		if phase == "shake" or phase == "fight" then -- 握手の始まりと試合の合図は「ドン」から
+			beatIndex, beatNext = 0, now
+		end
+	end
+	bpm = C.tempo(phase, t, bpmFrom)
+	if music then
+		music.Volume = 0.25 + level * 0.4
+		return
+	end
+	band.Volume = band.Volume + (level * 0.34 - band.Volume) * 0.05
+	if now < beatNext then
+		return
+	end
+	local step = 60 / bpm / 4
+	beatNext = (now - beatNext > step) and now + step or beatNext + step -- 遅れたら今から数え直す
+	local k = beatIndex % 16
+	if k == 0 then
+		reverb.DecayTime = math.clamp(3 * 80 / bpm, 1.2, 3) -- 速いときは響きを短くして、1打ずつ聞こえるようにする
+	end
+	-- 近くの列はそろって、遠くの客席は少し遅れて届く
+	if STOMP[k] then
+		note(kit.boom, 0.8, 0.62)
+		note(kit.drum, 1.7, 0.5)
+		for i = 1, 14 do
+			local far = i > 5
+			note(kit.foot, 0.34 + i * 0.035, far and 3 or 4.5, (far and 0.03 or 0) + math.random() * (far and 0.07 or 0.018))
+		end
+	end
+	if CLAP[k] then
+		for i = 1, 20 do -- 人ごとに手の大きさ（音の高さ）を変える
+			local far = i > 8
+			note(kit.clap, 0.85 + (i * 7 % 20) * 0.07, far and 0.42 or 0.8, (far and 0.025 or 0) + math.random() * (far and 0.06 or 0.022), far and 0.05 or 0.035)
+		end
+		for i = 1, 8 do
+			note(kit.snap, 1.5 + i * 0.16, 3.2, math.random() * 0.04)
+		end
+	end
+	beatIndex = beatIndex + 1
+end
+
+-- 英語の行司ボイス（Roblox公式の音声合成）。作れる回数に上限があるので、最初に少しずつ作って使い回す
+local LINES = {
+	"Hakkeyoi! Nokotta!", "Ready...", "Shake hands!", "Ring out!", "Blue wins!", "Yellow wins!",
+	"Back to back!", "Lost balance!", "Too early!", "Opponent found!", "Rematch?", "Time is up!", "Good game!",
+}
+local voices, voiceNow = {}, nil
+local function makeVoice(text)
+	local ok, tts = pcall(function()
+		local t = Instance.new("AudioTextToSpeech")
+		t.AutoLocalize = false
+		t.VoiceId = "4"
+		t.Text = text
+		t.Volume = 1.6
+		local out = Instance.new("AudioDeviceOutput")
+		out.Parent = t
+		local wire = Instance.new("Wire")
+		wire.SourceInstance, wire.TargetInstance, wire.Parent = t, out, t
+		t.Parent = SoundService
+		return t
+	end)
+	return ok and tts or nil
+end
+task.spawn(function()
+	for i, text in ipairs(LINES) do
+		local tts = makeVoice(text)
+		if tts then
+			for _ = 1, 3 do
+				local ok, status = pcall(function()
+					return tts:LoadAsync()
+				end)
+				if ok and status == Enum.AssetFetchStatus.Success then
+					voices[text] = tts
+					print("[BOOTY_TTS] ready:", text)
+					break
+				end
+				print("[BOOTY_TTS]", text, tostring(status))
+				task.wait(15)
+			end
+		end
+		task.wait(i <= 5 and 0.5 or 10)
+	end
+end)
+local function say(text)
+	local tts = voices[text]
+	if tts then
+		pcall(function()
+			if voiceNow then
+				voiceNow:Pause()
+			end
+			tts.TimePosition = 0
+			tts:Play()
+			voiceNow = tts
+		end)
+	end
+end
+
+---------------------------------------------------------------- 画面
+local FONT = Enum.Font.FredokaOne
+local INK, WHITE = Color3.fromRGB(36, 18, 14), Color3.new(1, 1, 1)
+local gui = Instance.new("ScreenGui")
+gui.Name, gui.ResetOnSpawn, gui.IgnoreGuiInset = "BootyGui", false, true
+gui.Parent = gui0
+
+local function new(class, parent, props)
+	local o = Instance.new(class)
+	for k, v in pairs(props) do
+		o[k] = v
+	end
+	o.Parent = parent
+	return o
+end
+local function label(parent, props)
+	local l = new("TextLabel", parent, { BackgroundTransparency = 1, Font = FONT, TextColor3 = WHITE, TextScaled = true, Text = "" })
+	new("UIStroke", l, { Color = INK, Thickness = 3 })
+	for k, v in pairs(props) do
+		l[k] = v
+	end
+	return l
+end
+local function round(o, r)
+	new("UICorner", o, { CornerRadius = UDim.new(r, 0) })
+end
+
+local top = new("Frame", gui, { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 66), Size = UDim2.new(0.94, 0, 0, 62) })
+new("UISizeConstraint", top, { MaxSize = Vector2.new(980, 62) })
+local bars = {}
+for s = 1, 2 do
+	local left = s == 1
+	local f = new("Frame", top, { BackgroundTransparency = 1, AnchorPoint = Vector2.new(left and 0 or 1, 0), Position = UDim2.fromScale(left and 0 or 1, 0), Size = UDim2.fromScale(0.41, 1) })
+	local name = label(f, { Size = UDim2.new(0.7, 0, 0, 26), Position = UDim2.fromScale(left and 0 or 0.3, 0), TextXAlignment = left and Enum.TextXAlignment.Left or Enum.TextXAlignment.Right })
+	local back = new("Frame", f, { Position = UDim2.new(0, 0, 0, 32), Size = UDim2.new(1, 0, 0, 20), BackgroundColor3 = INK, BorderSizePixel = 0 })
+	round(back, 0.5)
+	local fill = new("Frame", back, { AnchorPoint = Vector2.new(left and 0 or 1, 0), Position = UDim2.fromScale(left and 0 or 1, 0), Size = UDim2.fromScale(1, 1), BackgroundColor3 = Stage.COLORS[s], BorderSizePixel = 0 })
+	round(fill, 0.5)
+	local pips = {}
+	for i = 1, C.WINS_NEEDED do
+		local p = new("Frame", f, { AnchorPoint = Vector2.new(left and 1 or 0, 0), Position = UDim2.new(left and 1 or 0, (left and -1 or 1) * (i - 1) * 28, 0, 3), Size = UDim2.fromOffset(22, 22), BackgroundColor3 = INK, BorderSizePixel = 0 })
+		round(p, 1)
+		new("UIStroke", p, { Color = WHITE, Thickness = 2 })
+		pips[i] = p
+	end
+	bars[s] = { name = name, fill = fill, pips = pips }
+end
+local clock = label(top, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.new(0.16, 0, 0, 52) })
+local big = label(gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.23), Size = UDim2.new(0.86, 0, 0.08, 0) })
+local small = label(gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.275), Size = UDim2.new(0.8, 0, 0.042, 0) })
+
+local touch = UserInputService.TouchEnabled
+local down = {}
+local function send(button, isDown)
+	if (down[button] or false) == isDown then
+		return
+	end
+	down[button] = isDown
+	inputEvent:FireServer(button, isDown, 1)
+end
+-- 傾ける強さつきの入力。強さが目に見えて変わったときだけ送り直す
+local sentAmount = {}
+local function sendLean(button, isDown, amount)
+	if (down[button] or false) == isDown and (not isDown or math.abs((sentAmount[button] or 1) - amount) < 0.12) then
+		return
+	end
+	down[button], sentAmount[button] = isDown, amount
+	inputEvent:FireServer(button, isDown, amount)
+end
+local function leanTo(x, y, dead) -- x, y は -1〜1。中心から遠いほど大きく傾く
+	local far = math.sqrt(x * x + y * y)
+	local on, side = far > dead, math.abs(x) > math.abs(y) -- いちばん近い1方向だけ
+	local amount = math.clamp(0.35 + 0.65 * (far - dead) / (0.8 - dead), 0.35, 1)
+	sendLean("left", on and side and x < 0, amount)
+	sendLean("right", on and side and x > 0, amount)
+	sendLean("up", on and not side and y < 0, amount)
+	sendLean("down", on and not side and y > 0, amount)
+end
+local function makeButton(x, color, dark)
+	local b = new("TextButton", gui, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(x, 0, 1, -26), Size = UDim2.new(0.3, 0, 0.17, 0), BackgroundColor3 = color, AutoButtonColor = false, Text = "", BorderSizePixel = 0 })
+	new("UISizeConstraint", b, { MaxSize = Vector2.new(300, 104), MinSize = Vector2.new(110, 60) })
+	round(b, 0.28)
+	new("UIStroke", b, { Color = INK, Thickness = 4 })
+	local t = new("TextLabel", b, { BackgroundTransparency = 1, Font = FONT, TextScaled = true, TextColor3 = dark and INK or WHITE, Position = UDim2.fromScale(0.08, 0.12), Size = UDim2.fromScale(0.84, 0.46), Text = "" })
+	local h = new("TextLabel", b, { BackgroundTransparency = 1, Font = FONT, TextScaled = true, TextColor3 = dark and INK or WHITE, Position = UDim2.fromScale(0.08, 0.6), Size = UDim2.fromScale(0.84, 0.26), Text = "" })
+	return b, t, h
+end
+local pushB, pushT, pushH = makeButton(0.8, Color3.fromRGB(255, 122, 40), true)
+local actB, actT, actH = makeButton(0.5, Color3.fromRGB(255, 214, 74), true)
+pushT.Text, pushH.Text = "PUSH", touch and "tap" or "press  SPACE"
+for _, d in ipairs({ { pushB, "push" }, { actB, "action" } }) do
+	local b, name = d[1], d[2]
+	b.InputBegan:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
+			send(name, true)
+		end
+	end)
+	b.InputEnded:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
+			send(name, false)
+		end
+	end)
+end
+
+-- 体をかたむける十字パッド。指をすべらせても向きが変わる
+local YELLOW, TEAL = Color3.fromRGB(255, 214, 74), Color3.fromRGB(38, 132, 110)
+local pad = new("TextButton", gui, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.18, 0, 1, -22), Size = UDim2.fromScale(0.34, 0.34), BackgroundColor3 = TEAL, AutoButtonColor = false, Text = "", BorderSizePixel = 0 })
+new("UISizeConstraint", pad, { MaxSize = Vector2.new(176, 176), MinSize = Vector2.new(116, 116) })
+new("UIAspectRatioConstraint", pad, {})
+round(pad, 1)
+new("UIStroke", pad, { Color = INK, Thickness = 4 })
+label(pad, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.36, 0.17), Text = "LEAN" })
+local arrows = {}
+for name, d in pairs({ up = { 0.5, 0.17, 0 }, down = { 0.5, 0.83, 180 }, left = { 0.17, 0.5, -90 }, right = { 0.83, 0.5, 90 } }) do
+	arrows[name] = new("TextLabel", pad, { BackgroundTransparency = 1, Font = Enum.Font.GothamBold, Text = "▲", TextScaled = true, TextColor3 = WHITE, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(d[1], d[2]), Size = UDim2.fromScale(0.25, 0.25), Rotation = d[3] })
+end
+local padTouch = nil
+local function padAt(pos)
+	local mid, r = pad.AbsolutePosition + pad.AbsoluteSize / 2, pad.AbsoluteSize.X / 2
+	leanTo((pos.X - mid.X) / r, (pos.Y - mid.Y) / r, 0.2)
+end
+pad.InputBegan:Connect(function(i)
+	if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
+		padTouch = i
+		padAt(i.Position)
+	end
+end)
+UserInputService.InputChanged:Connect(function(i)
+	if i.KeyCode == Enum.KeyCode.Thumbstick1 then -- ゲームパッドのスティックも、倒した量で強さが変わる
+		leanTo(i.Position.X, -i.Position.Y, 0.25)
+	end
+	if padTouch and (i == padTouch or (padTouch.UserInputType == Enum.UserInputType.MouseButton1 and i.UserInputType == Enum.UserInputType.MouseMovement)) then
+		padAt(i.Position)
+	end
+end)
+UserInputService.InputEnded:Connect(function(i)
+	if padTouch and (i == padTouch or i.UserInputType == padTouch.UserInputType and i.UserInputType == Enum.UserInputType.MouseButton1) then
+		padTouch = nil
+		for name in pairs(arrows) do
+			send(name, false)
+		end
+	end
+end)
+
+-- バランス計: 点が外の輪に着いたら落ちる
+local gauge = new("Frame", gui, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -26), Size = UDim2.fromScale(0.2, 0.2), BackgroundColor3 = INK, BackgroundTransparency = 0.25, BorderSizePixel = 0 })
+new("UISizeConstraint", gauge, { MaxSize = Vector2.new(112, 112), MinSize = Vector2.new(76, 76) })
+new("UIAspectRatioConstraint", gauge, {})
+round(gauge, 1)
+local rim = new("UIStroke", gauge, { Color = WHITE, Thickness = 4 })
+local safe = new("Frame", gauge, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(C.TIP, C.TIP), BackgroundColor3 = TEAL, BorderSizePixel = 0 })
+round(safe, 1)
+local dot = new("Frame", gauge, { AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromScale(0.2, 0.2), BackgroundColor3 = WHITE, BorderSizePixel = 0 })
+round(dot, 1)
+new("UIStroke", dot, { Color = INK, Thickness = 2 })
+
+local KEYS = {
+	[Enum.KeyCode.Space] = "push", [Enum.KeyCode.E] = "action",
+	[Enum.KeyCode.Up] = "up", [Enum.KeyCode.Down] = "down", [Enum.KeyCode.Left] = "left", [Enum.KeyCode.Right] = "right",
+	[Enum.KeyCode.W] = "up", [Enum.KeyCode.S] = "down", [Enum.KeyCode.A] = "left", [Enum.KeyCode.D] = "right",
+	[Enum.KeyCode.DPadUp] = "up", [Enum.KeyCode.DPadDown] = "down", [Enum.KeyCode.DPadLeft] = "left", [Enum.KeyCode.DPadRight] = "right",
+	[Enum.KeyCode.ButtonR2] = "push", [Enum.KeyCode.ButtonA] = "action",
+}
+UserInputService.InputBegan:Connect(function(i)
+	local b = KEYS[i.KeyCode]
+	if b and not UserInputService:GetFocusedTextBox() then
+		send(b, true)
+	end
+end)
+UserInputService.InputEnded:Connect(function(i)
+	local b = KEYS[i.KeyCode]
+	if b then
+		send(b, false)
+	end
+end)
+UserInputService.WindowFocusReleased:Connect(function()
+	for b in pairs(KEYS) do
+		send(KEYS[b], false)
+	end
+end)
+
+local tag = new("BillboardGui", rigs[1].parts.Head, { Size = UDim2.fromScale(3, 1), StudsOffset = Vector3.new(0, 2.3, 0), AlwaysOnTop = true, Enabled = false })
+label(tag, { Size = UDim2.fromScale(1, 1), Text = "YOU" })
+
+---------------------------------------------------------------- 状態
+local st = { phase = "waiting", t = 0, you = 0, wins = { 0, 0 }, ok = { false, false }, waiting = 0, names = { "", "" }, f = {} }
+for s = 1, 2 do
+	st.f[s] = { a = 0, s = 0, va = 0, vs = 0, wind = -1, off = false, chance = false }
+end
+local got, lookX = os.clock(), 0
+local seen = { { a = 0, s = 0 }, { a = 0, s = 0 } } -- 画面に出す傾き（なめらかに追いかける）
+local from, last, movedAt, lastPhase = {}, {}, 0, "waiting"
+local flash, flashUntil = "", 0
+local kick, shake = { 0, 0 }, 0
+local bounced, greetK = false, 1
+
+local function banner(text, time)
+	flash, flashUntil = text, os.clock() + time
+end
+local PHASE_IN = {
+	shake = function() say("Shake hands!") end,
+	turn = function() say("Back to back!") end,
+	ready = function() say("Ready...") end,
+	fight = function() banner("HAKKEYOI!  NOKOTTA!", 1.1); say("Hakkeyoi! Nokotta!") end,
+	goodgame = function() banner("GOOD GAME!", 2.2); say("Good game!") end,
+	rematch = function() say("Rematch?") end,
+}
+local ON = {
+	found = function() banner("OPPONENT FOUND!", 1.4); say("Opponent found!") end,
+	phase = function(e)
+		if e.value ~= "result" then
+			bounced = false
+		end
+		if e.value ~= "fight" then -- 場面が変わったら、押しっぱなしのボタンを離したことにする
+			for b in pairs(down) do
+				send(b, false)
+			end
+		end
+		if PHASE_IN[e.value] then
+			PHASE_IN[e.value]()
+		end
+	end,
+	early = function() banner("TOO EARLY!", 1); say("Too early!") end,
+	wind = function(e)
+		if e.side ~= st.you then
+			play("up", 1.5)
+		end
+	end,
+	hit = function(e) kick[e.side], shake = 1, 0.35; play("hit", 0.95) end,
+	counter = function(e) kick[e.side], shake = 1, 0.5; play("hit", 0.8); banner("FIRST HIT!", 0.7) end,
+	crush = function(e) kick[e.side], shake = 1, 0.9; play("hit", 0.7); play("big"); banner("COUNTER!", 0.9) end,
+	dodge = function(e)
+		kick[3 - e.side] = 1.3
+		play("boing", 1.5)
+		banner(e.side == st.you and "DODGED!  PUSH NOW!" or (st.you > 0 and "MISSED!  LEAN BACK!" or "DODGED!"), 0.8)
+	end,
+	feint = function() play("up", 1.9) end,
+	left = function() banner("OPPONENT LEFT - CPU STEPS IN", 1.6) end,
+	win = function(e)
+		local name = C.NAMES[e.side]
+		local text = ({ ringout = "RING OUT!", slip = "LOST BALANCE!" })[e.value] or "TIME!"
+		banner(text, 1.2)
+		say(({ ringout = "Ring out!", slip = "Lost balance!" })[e.value] or "Time is up!")
+		task.delay(1.25, function()
+			banner(string.upper(name) .. " WINS!", 1.8)
+			say(name .. " wins!")
+		end)
+	end,
+}
+stateEvent.OnClientEvent:Connect(function(s)
+	for k, v in pairs(s) do
+		st[k] = v
+	end
+	if s.phase == "waiting" then
+		st.wins, st.ok, st.names = { 0, 0 }, { false, false }, { "", "" }
+	end
+	got = os.clock()
+	for _, e in ipairs(s.events or {}) do
+		if ON[e.name] then
+			ON[e.name](e)
+		end
+	end
+end)
+
+---------------------------------------------------------------- 人形のポーズ
+local A = CFrame.Angles
+local function pose(rig, p)
+	local j = rig.joints
+	local function set(name, cf)
+		j[name].motor.C0 = j[name].c0 * cf
+	end
+	local sq, lean = p.squat or 0, p.lean or 0
+	set("Root", CFrame.new())
+	local tilt = p.tilt or CFrame.new() -- 体全体の傾き（腰から見た向き）
+	local level = tilt:Inverse()
+	set("Waist", CFrame.new():Lerp(level, p.counter or 0) * A(-lean, 0, 0)) -- 上半身は反対へ逃がして釣り合いを取る
+	set("Neck", A(lean * 0.7, 0, 0))
+	for _, n in ipairs({ "Left", "Right" }) do
+		local k = n == "Left" and -1 or 1
+		set(n .. "Hip", A(sq + (p.hip or 0), 0, 0.12 * k))
+		set(n .. "Knee", A(-2 * sq, 0, 0))
+		-- 足の裏は台につけたまま。倒れるときだけ足も一緒に傾く
+		local leg = A(sq + (p.hip or 0), 0, 0.12 * k) * A(-2 * sq, 0, 0)
+		set(n .. "Ankle", leg:Inverse() * CFrame.new():Lerp(level, p.plant or 0))
+		local arm, bend = p.arm or 0.3, p.bend or 0.9
+		local yaw = 0
+		if n == "Right" and p.shake then
+			arm, bend, yaw = 1.45 + p.shake, 0.1, 0.36
+		elseif p.cheer then
+			arm, bend = 2.8 + p.cheer, 0.2
+		end
+		set(n .. "Shoulder", A(0, yaw, 0) * A(arm, 0, (0.14 + (p.wide or 0)) * k))
+		set(n .. "Elbow", A(bend, 0, 0))
+		set(n .. "Wrist", CFrame.new())
+	end
+end
+local function drop(sq) -- しゃがんだ分だけ腰を下げる
+	return Stage.LEG * (1 - math.cos(sq))
+end
+local function smooth(x)
+	x = math.clamp(x, 0, 1)
+	return x * x * (3 - 2 * x)
+end
+
+local FACE, BACK, FRONT = 2.05, 0.68, 4.6 -- 向き合う距離・背中合わせの距離・握手する場所（台の手前のマット）
+local LEAN_ANGLE = 0.75 -- 傾き1のときの角度
+local function flip() -- 自分がいつも画面の左に来るように、黄色の人には180度回して見せる
+	return st.you == 2 and -1 or 1
+end
+local function drawRig(s, now, t)
+	local rig, dir, phase = rigs[s], (s == 1 and -1 or 1) * flip(), st.phase
+	local f, b = st.f[s], seen[s]
+	local idle = math.sin(now * 2.4 + s * 1.7) * 0.04
+	local foot, yaw = Vector3.new(dir * FACE, Stage.MAT, FRONT), 0 -- yaw 0=相手を向く, 1=背中を向ける
+	local a, side, angle = 0, 0, 0 -- 傾く向きと角度
+	local p = { squat = 0.12 + idle, lean = 0.08, arm = 0.5 + idle, bend = 1.3 }
+	local spot = Vector3.new(dir * BACK, Stage.TOP, 0)
+	if phase == "shaking" or phase == "goodgame" then
+		local late = phase == "goodgame" and 0.45 or 0
+		local g = smooth((t - late) / 0.35) * (1 - smooth((t - (phase == "shaking" and C.SHAKE_TIME or C.GOODGAME_TIME) + 0.3) / 0.3))
+		p = { squat = 0.06, lean = 0.12 * g, arm = 0.15, bend = 0.2 }
+		p.shake = (1 - g) * -1.2 + g * math.sin(t * 14) * 0.13
+	elseif phase == "turn" then
+		foot, yaw = spot, 1
+		p = { squat = 0.32, lean = 0.4, arm = 0.6, bend = 1.3 }
+	elseif phase == "ready" or phase == "fight" then
+		foot, yaw = spot, 1
+		a, side = b.a, b.s
+		local r = math.sqrt(a * a + side * side)
+		local panic = math.clamp((r - 0.35) / 0.5, 0, 1)
+		p = { squat = 0.36 + idle * 0.5, lean = 0.4, arm = 0.7 + panic * (0.9 + math.sin(now * 17 + s) * 0.6), bend = 1.4 - panic * 1.1, wide = panic * 0.9 }
+		if f.wind >= 0 then -- 予備動作: 腰を引いて沈む
+			p.squat, p.lean, p.arm = 0.36 + f.wind * 0.3, 0.4 + f.wind * 0.35, 0.7 - f.wind * 1.1
+			a = a + f.wind * 0.22
+		end
+		if kick[s] > 0.01 then -- お尻を突き出す
+			p.lean, p.arm = p.lean + kick[s] * 0.35, p.arm + kick[s] * 0.5
+			a = a - kick[s] * 0.34
+		end
+		angle = math.sqrt(a * a + side * side) * LEAN_ANGLE
+		p.counter, p.plant = 0.65, 1
+	elseif phase == "result" and st.winner then
+		foot, yaw = spot, 1
+		if s == st.winner then
+			local g = smooth(t / 0.7)
+			foot, yaw = Vector3.new(dir * BACK * (1 - g), Stage.TOP + math.abs(math.sin(t * 7)) * 0.6 * g, 0), 1 - g
+			a, side = b.a * (1 - g), b.s * (1 - g)
+			angle = math.sqrt(a * a + side * side) * LEAN_ANGLE
+			p = { squat = 0.1, lean = 0, cheer = math.sin(t * 14) * 0.2, plant = 1 - g }
+		else
+			-- 足場からマットへ「ぽよん」と落ちて、すぐ起き上がる
+			local fall = st.fall or { a = 1, s = 0 }
+			local g = math.min(1, t / 0.6)
+			local after = math.max(0, t - 0.6)
+			local up = smooth((t - 1.8) / 0.7)
+			a, side = fall.a, fall.s
+			angle = (LEAN_ANGLE + (1.5 - LEAN_ANGLE) * g) * (1 - up)
+			local out = 3.3 * g ^ 1.5
+			local hop = after > 0 and math.abs(math.sin(after * 5.2)) * 1.8 * math.exp(-after * 2.4) or 0
+			foot = spot + Vector3.new(dir * a * out, (Stage.MAT + 0.35 * (1 - up) - Stage.TOP) * g * g + hop, dir * side * out)
+			p = { squat = 0.2, lean = 0, arm = 2.2 * (1 - up) + 0.3, bend = 0.4, wide = 0.7 * (1 - up) }
+			if after > 0 and not bounced then
+				bounced = true
+				play("boing", 0.8)
+			end
+		end
+	end
+	-- 足もとを支点に、体全体を倒す
+	local face = CFrame.lookAt(Vector3.zero, Vector3.new(-dir, 0, 0)) * A(0, yaw * math.pi, 0)
+	local dx, dz = dir * a, dir * side
+	local r = math.sqrt(dx * dx + dz * dz)
+	local tilt = r > 1e-4 and CFrame.fromAxisAngle(Vector3.new(dz / r, 0, -dx / r), angle) or CFrame.new()
+	p.tilt = face:Inverse() * tilt * face
+	local pivot = foot + Vector3.new(0, 0.2, math.clamp(dz * 3, -1, 1) * 0.36 * math.min(1, angle * 3)) -- 傾いた側の足に体重が乗る
+	local hip = foot + Vector3.new(0, Stage.HIP - drop(p.squat or 0), 0)
+	local goal = CFrame.new(pivot) * tilt * CFrame.new(hip - pivot) * face
+	-- 場面が変わるときは、ぴょんと跳んで次の場所へ
+	local hopTime = phase == "turn" and 0.75 or 0.45
+	local k = (now - movedAt) / hopTime
+	if k < 1 and from[s] and (phase == "turn" or phase == "goodgame" or phase == "shake") then
+		goal = from[s]:Lerp(goal, smooth(k)) + Vector3.new(0, math.sin(math.clamp(k, 0, 1) * math.pi) * (phase == "turn" and 2.2 or 1), 0)
+	end
+	last[s] = goal
+	rig.root.CFrame = goal
+	pose(rig, p)
+end
+
+---------------------------------------------------------------- 毎フレーム
+local camera = workspace.CurrentCamera
+local function show(phase, t)
+	local you, playing = st.you or 0, (st.you or 0) > 0
+	for s = 1, 2 do
+		local bar = bars[flip() == 1 and s or 3 - s] -- 自分はいつも左
+		local r = math.sqrt(seen[s].a ^ 2 + seen[s].s ^ 2)
+		bar.name.Text = st.names[s] or ""
+		bar.fill.Size = UDim2.fromScale(math.clamp(1 - r, 0, 1), 1)
+		bar.fill.BackgroundColor3 = r > C.SAFE and Color3.fromRGB(230, 60, 40) or Stage.COLORS[s]
+		for i, pip in ipairs(bar.pips) do
+			pip.BackgroundColor3 = st.wins[s] >= i and Color3.fromRGB(255, 214, 74) or INK
+		end
+	end
+	top.Visible = phase ~= "waiting"
+	clock.Text = phase == "fight" and tostring(math.max(0, math.ceil(C.FIGHT_LIMIT - t))) or (phase ~= "waiting" and "ROUND " .. (st.round or 1) or "")
+	local main, sub = "", ""
+	if phase == "waiting" then
+		main, sub = C.TITLE, C.TAGLINE
+	elseif phase == "shake" then
+		main = "SHAKE HANDS!"
+		sub = playing and (st.ok[you] and "Waiting for the other player..." or "Press the button to shake") or ""
+	elseif phase == "turn" then
+		main = "BACK TO BACK!"
+	elseif phase == "ready" then
+		main, sub = "READY...", playing and "Wait for NOKOTTA!" or ""
+	elseif phase == "rematch" then
+		main = "REMATCH?"
+		sub = tostring(math.max(0, math.ceil(C.REMATCH_LIMIT - t)))
+	end
+	if os.clock() < flashUntil then
+		main, sub = flash, ""
+	end
+	big.Text, small.Text = main, sub
+	tag.Size = main == "" and UDim2.fromScale(3, 1) or UDim2.fromScale(0, 0) -- 大きな文字と重ねない
+	if not playing and phase ~= "waiting" and sub == "" then
+		small.Text = "Watching - you are next in line"
+	end
+	if phase == "waiting" and os.clock() >= flashUntil then
+		small.Text = C.TAGLINE .. "\nLooking for an opponent..."
+	end
+	local fight = playing and (phase == "ready" or phase == "fight" or phase == "turn")
+	pad.Visible, pushB.Visible, gauge.Visible = fight, fight, fight
+	actB.Visible = playing and (phase == "shake" or phase == "rematch") and not st.ok[you]
+	actT.Text = phase == "rematch" and "REMATCH" or "SHAKE"
+	actH.Text = touch and "tap" or "press  E"
+	if playing then
+		local me, b = st.f[you], seen[you]
+		local r = math.sqrt(b.a ^ 2 + b.s ^ 2)
+		dot.Position = UDim2.fromScale(0.5 - b.a * 0.5, 0.5 - b.s * 0.5) -- 左＝相手から離れる向き
+		dot.BackgroundColor3 = r > C.TIP and Color3.fromRGB(255, 70, 40) or (r > C.SAFE and YELLOW or WHITE)
+		rim.Color = r > C.SAFE and Color3.fromRGB(255, 70, 40) or WHITE
+		local now = me.chance and math.sin(os.clock() * 24) > 0
+		-- 届く位置なら明るく、相手がそれていて空振りする位置なら暗く。押し返すチャンスは点滅
+		local reach = Logic.inReach(C, b, seen[3 - you])
+		pushB.BackgroundColor3 = now and WHITE or me.chance and YELLOW or (reach and Color3.fromRGB(255, 122, 40) or Color3.fromRGB(150, 84, 50))
+		pushH.Text = me.chance and "NOW!" or (touch and "tap" or "press  SPACE")
+		for name, arrow in pairs(arrows) do
+			arrow.TextColor3 = down[name] and YELLOW or WHITE
+		end
+		tag.Adornee = rigs[you].parts.Head
+	end
+	tag.Enabled = playing and phase ~= "waiting"
+end
+
+pcall(function()
+	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
+	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
+	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Chat, false)
+end)
+
+RunService.RenderStepped:Connect(function(dt)
+	local now = os.clock()
+	local since = math.min(now - got, 0.2)
+	local t = st.t + since
+	if st.phase ~= lastPhase then
+		lastPhase, movedAt = st.phase, now
+		from[1], from[2] = last[1], last[2]
+	end
+	local live = st.phase == "ready" or st.phase == "fight" or st.phase == "result"
+	for s = 1, 2 do
+		local f, b, ease = st.f[s], seen[s], 1 - math.exp(-dt * 24)
+		local ahead = st.phase == "fight" and since or 0
+		b.a = b.a + ((live and f.a + f.va * ahead or 0) - b.a) * ease
+		b.s = b.s + ((live and f.s + f.vs * ahead or 0) - b.s) * ease
+	end
+	for s = 1, 2 do
+		kick[s] = kick[s] * math.exp(-dt * 9)
+		drawRig(s, now, t)
+	end
+	shake = shake * math.exp(-dt * 8)
+	boil(now)
+	playBand(now, (voiceNow and voiceNow.IsPlaying) and 0.45 or ({ fight = 1, result = 1, waiting = 0.8 })[st.phase] or 0.7, st.phase, t) -- 声が出ている間は少し下げる
+	local excited = st.phase == "result" and 1 or (st.phase == "fight" and 0.35 or 0.1)
+	for i, c in ipairs(crowd) do
+		if (i + math.floor(now * 60)) % 3 == 0 then -- 観客は3フレームに1回ずつ動かして軽くする
+			c.part.CFrame = c.base + Vector3.new(0, math.abs(math.sin(now * 5 + c.seed)) * 1.8 * excited, 0)
+		end
+	end
+	camera = workspace.CurrentCamera
+	camera.CameraType = Enum.CameraType.Scriptable
+	local size = camera.ViewportSize
+	local dist = 15 * math.max(1, 1.05 / math.max(0.4, size.X / math.max(1, size.Y))) -- 縦画面では引く
+	local aim = 0
+	if st.phase == "result" and st.fall and st.winner and st.reason ~= "time" then -- 落ちた方を少し追う
+		aim = ((3 - st.winner) == 1 and -1 or 1) * flip() * st.fall.a * 2.2
+	end
+	lookX = lookX + (aim - lookX) * (1 - math.exp(-dt * 5))
+	local greet = st.phase == "shake" or st.phase == "shaking" or st.phase == "goodgame" or st.phase == "rematch"
+		or (st.phase == "result" and st.fall and st.winner and st.fall.s * ((3 - st.winner) == 1 and -1 or 1) * flip() > 0.5) -- 手前に落ちたときも
+	greetK = greetK + ((greet and 1 or 0) - greetK) * (1 - math.exp(-dt * 5)) -- 握手の間は少し手前と下を写す
+	local look = Vector3.new(lookX, Stage.TOP + 1.9 - 2.1 * greetK, 2.4 * greetK)
+	dist = dist + 2.5 * greetK
+	local jolt = Vector3.new(math.sin(now * 71), math.sin(now * 83), 0) * shake * 0.5
+	camera.FieldOfView = 50
+	camera.CFrame = CFrame.lookAt(look + Vector3.new(0, dist * 0.42, dist) + jolt, look + jolt)
+	show(st.phase, t)
+end)
+]]></ProtectedString></Properties></Item>
+</Item>
+</Item>
+</roblox>

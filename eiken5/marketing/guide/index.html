@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>えいけん5級 公開ガイド</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a parent setting up a study game for a 4th grader; friendly but exact
+   IDEA the game's own island: sky band on top, sea-blue sections below, sand-coloured cards like the game's panels
+   PICTURE the promo video large under the title, monsters standing along the bottom edge of the sky band
+   COLOUR sea blue ground band, sand cards, sunshine orange accent; night version is the same sea at night
+   TYPE M PLUS Rounded 1c 800 for headings, 500 for text (the game's rounded lettering)
+   LAYOUT title + video across the top; below, bands that stack; on phones everything in one column */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1a2e);--ink:light-dark(#22223a,#eef3fb);--sub:light-dark(#5b5f78,#a9b6cc);--sky1:light-dark(#4fb0ff,#123a66);--sky2:light-dark(#bfe9ff,#0b2340);--sea:light-dark(#e6f4ff,#0f2742);--card:light-dark(#fffaee,#14304f);--edge:light-dark(#ffc977,#2f5b86);--accent:#ff7a2e;--accent-ink:#ffffff;--ok:light-dark(#1f9d55,#5fd38c);--no:light-dark(#c8394a,#ff8a95);--code:light-dark(#1d2440,#081322);--codeink:#e8eeff}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;overflow-x:clip}
+img,video{max-width:100%;height:auto;display:block}
+a{color:inherit}
+h1,h2,h3{font-weight:800;line-height:1.2;letter-spacing:-.01em;text-wrap:balance;margin:0}
+h2{font-size:clamp(26px,3.2vw,36px);margin-bottom:12px}
+h3{font-size:19px;margin-bottom:6px}
+p{margin:0 0 12px}
+.band{padding-block:clamp(28px,4vw,60px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+.lead{color:var(--sub);max-width:62ch}
+.hero{background:linear-gradient(var(--sky1),var(--sky2));padding-bottom:0}
+.hero .top{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:center}
+.logo{width:100%;max-width:560px;filter:drop-shadow(0 8px 10px rgba(20,20,60,.25))}
+.hero h1{font-size:clamp(28px,3.4vw,42px);margin:14px 0 8px}
+.hero .lead{color:var(--ink);opacity:.85}
+.video{border-radius:22px;overflow:hidden;border:5px solid #fff;box-shadow:0 14px 30px rgba(10,30,70,.25);background:#000;aspect-ratio:16/9}
+.video video{width:100%;height:100%}
+.cap{font-size:14px;color:var(--ink);opacity:.8;margin-top:8px}
+.monsters{margin-top:clamp(18px,3vw,34px);display:flex;justify-content:center}
+.monsters img{width:min(100%,900px);transform:translateY(8%)}
+.jump{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.jump a{flex:none;text-decoration:none;background:#fff;color:#22223a;border-radius:999px;padding:8px 16px;font-weight:800;font-size:15px;min-height:44px;display:inline-flex;align-items:center}
+.jump a:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.sea{background:var(--sea)}
+.grid{display:grid;gap:18px}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.card{background:var(--card);border:3px solid var(--edge);border-radius:20px;padding:18px}
+.asset img{border-radius:12px;width:100%;aspect-ratio:16/9;object-fit:cover;background:#cfeaff}
+.asset.square img{aspect-ratio:1;object-fit:contain}
+.asset.logo-c img{object-fit:contain;padding:10px;background:linear-gradient(#4fb0ff,#bfe9ff)}
+.file{font-weight:800;margin-top:10px;overflow-wrap:anywhere}
+.meta{color:var(--sub);font-size:14px}
+.route{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:0;position:relative}
+.route li{display:grid;grid-template-columns:54px minmax(0,1fr);gap:16px;padding-bottom:22px;position:relative}
+.route li::before{content:"";position:absolute;left:25px;top:50px;bottom:0;width:4px;background:var(--edge);border-radius:2px}
+.route li:last-child::before{display:none}
+.dot{width:54px;height:54px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-weight:800;font-size:22px;box-shadow:0 4px 0 rgba(0,0,0,.15)}
+.route .who{display:inline-block;font-size:13px;font-weight:800;border-radius:999px;padding:2px 10px;margin-left:6px;vertical-align:2px;background:var(--bg);border:2px solid var(--edge)}
+.route .auto{border-color:var(--ok);color:var(--ok)}
+.kbd{font-weight:800;background:var(--bg);border:2px solid var(--edge);border-radius:8px;padding:0 6px;white-space:nowrap}
+table{border-collapse:collapse;width:100%;background:var(--card);border-radius:16px;overflow:hidden}
+th,td{text-align:left;padding:12px 14px;border-bottom:2px solid color-mix(in srgb,var(--edge) 40%,transparent);vertical-align:top}
+th{font-weight:800;background:color-mix(in srgb,var(--edge) 35%,var(--card))}
+.yes{color:var(--ok);font-weight:800;white-space:nowrap}
+.no{color:var(--no);font-weight:800;white-space:nowrap}
+pre{background:var(--code);color:var(--codeink);border-radius:14px;padding:16px;overflow-x:auto;font:14px/1.6 ui-monospace,Menlo,monospace;margin:0}
+code{overflow-wrap:anywhere}
+.codebox{position:relative}
+button.copy{font:800 15px "M PLUS Rounded 1c",sans-serif;background:var(--accent);color:var(--accent-ink);border:0;border-radius:12px;padding:0 16px;min-height:44px;cursor:pointer}
+button.copy:active{transform:translateY(1px)}
+.codebox button.copy{position:absolute;top:10px;right:10px}
+.desc{white-space:pre-wrap;background:var(--bg);border:2px dashed var(--edge);border-radius:14px;padding:14px;margin:0 0 12px;font-size:15px}
+.note{border-left:6px solid var(--accent);padding:4px 0 4px 14px;margin:14px 0 0;color:var(--sub)}
+footer{background:var(--code);color:#c9d5ee;font-size:14px}
+@media(max-width:860px){.hero .top{grid-template-columns:minmax(0,1fr)}.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.g3,.g2{grid-template-columns:minmax(0,1fr)}table{font-size:14px}th,td{padding:8px 8px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:2px solid var(--edge)}.stack td{display:block;border:0;padding:3px 10px}.stack td::before{content:attr(data-l)"：";font-weight:800}.codebox button.copy{position:static;margin-top:8px}}
+@media(prefers-reduced-motion:no-preference){.monsters img{animation:bob 3s ease-in-out infinite}}
+@keyframes bob{50%{transform:translateY(5%)}}
+</style>
+</head>
+<body>
+
+<header class="band hero">
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <img class="logo" src="logo_transparent.png" alt="えいけん5級 モンスターアイランド" width="1600" height="420">
+        <h1>使い方と Roblox 公開ガイド</h1>
+        <p class="lead">小学4年生向けの英検5級対策ゲームです。このページには、ゲームの試し方、Roblox への公開手順、公開に使う画像と動画、自動でできることとできないことをまとめています。</p>
+        <nav class="jump" aria-label="このページの目次">
+          <a href="#assets">素材</a><a href="#try">ためす</a><a href="#publish">公開する</a><a href="#auto">自動化</a><a href="#text">説明文</a><a href="https://claude.ai/artifact/FbDAW2P2bEnJ97tpYvtV5E">あそびかた</a><a href="#parents">保護者の方へ</a>
+        </nav>
+      </div>
+      <div>
+        <div class="video"><video src="promo_1080p.mp4" poster="thumbnail_1_keyart.png" controls playsinline preload="metadata"></video></div>
+        <p class="cap">プロモ動画（約20秒・1920×1080・音声なし）</p>
+      </div>
+    </div>
+    <div class="monsters"><img src="monsters.png" alt="ことばスライム、ぶんぽうゴーレム、おしゃべりドラゴン、パズルロボ、にがてゴースト、えいけんキング" width="1560" height="300"></div>
+  </div>
+</header>
+
+<section class="band sea" id="assets">
+  <div class="wrap">
+    <h2>公開に使う素材</h2>
+    <p class="lead">すべて <code>marketing/out/</code> にあります。モンスターやペットは絵文字の画像を使わずに描いたオリジナルの絵なので、そのまま公開に使えます。</p>
+    <div class="grid g3" id="assetGrid"></div>
+  </div>
+</section>
+
+<section class="band" id="try">
+  <div class="wrap grid g2">
+    <div>
+      <h2>まずは Studio でためす</h2>
+      <ol>
+        <li>Roblox Studio で <code>Eiken5MonsterIsland.rbxlx</code> を開く（<span class="kbd">ファイル</span> → <span class="kbd">開く</span>）。</li>
+        <li>上の <span class="kbd">テスト</span> → <span class="kbd">プレイ</span> を押す。</li>
+        <li>モンスターのカードを選んでバトル開始。7割正解でモンスターをたおせます。</li>
+      </ol>
+      <p class="note">Studio のテストで進み具合（コイン・ペット・バッジ）もセーブしたいときは、公開したあとで <span class="kbd">ゲーム設定</span> → <span class="kbd">セキュリティ</span> → 「Studio から API サービスへのアクセスを有効にする」を ON にします。公開したゲームでは、この設定がなくても自動でセーブされます。</p>
+    </div>
+    <div class="card">
+      <h3>このゲームでできること</h3>
+      <ul>
+        <li>6つのモード：たんご 328語、ぶんぽう 70問、かいわ 45問、ならべかえ 40問、もぎテスト、にがて ふくしゅう</li>
+        <li>正解するとモンスターに攻撃。★1〜★3 の評価</li>
+        <li>コインでペット8種類、バッジ13種類、ランク8段階</li>
+        <li>1日20問で たからばこ</li>
+        <li>まちがえると、小学生にもわかる日本語の解説</li>
+        <li>英語の読み上げボタン（使えない環境では自動でかくれます）</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="band sea" id="publish">
+  <div class="wrap">
+    <h2>Roblox に公開する流れ</h2>
+    <p class="lead">最初の公開は手動です。2回目からの更新は、下のスクリプトで自動にできます。</p>
+    <ol class="route" id="route"></ol>
+  </div>
+</section>
+
+<section class="band" id="auto">
+  <div class="wrap">
+    <h2>自動でできること・できないこと</h2>
+    <p class="lead">Roblox の公式 API（Open Cloud）で自動化できるのは、作ったゲームの更新です。アカウント作成や、最初の体験の作成、画像の登録は、本人が画面で行う必要があります。</p>
+    <table class="stack">
+      <thead><tr><th>作業</th><th>自動化</th><th>やり方</th></tr></thead>
+      <tbody id="autoRows"></tbody>
+    </table>
+
+    <h3 style="margin-top:28px">更新を自動で公開する（publish.sh）</h3>
+    <p>APIキーはファイルに書かず、ターミナルで環境変数として渡します。</p>
+    <div class="codebox">
+      <pre id="cmd"><code>export ROBLOX_API_KEY='ここにAPIキー'
+cd ~/roblox/eiken5
+./publish.sh ユニバースID プレイスID</code></pre>
+      <button class="copy" data-copy="cmd" type="button">コピー</button>
+    </div>
+    <p class="note">ユニバースIDとプレイスIDは、Creator Hub で体験を開くと URL や設定画面に出ています。APIキーには、そのユニバースに対する <code>universe-places</code> の <code>write</code> 権限をつけてください。</p>
+  </div>
+</section>
+
+<section class="band sea" id="text">
+  <div class="wrap grid g2">
+    <div class="card">
+      <h3>体験の説明文（日本語）</h3>
+      <p class="desc" id="descJa">英語の問題に正解して、モンスターをたおそう！
+英検5級の範囲（単語・文法・会話・ならべかえ）を、ゲームで楽しく練習できる学習ゲームです。
+
+・6種類のモンスターとバトル（7割正解で しょうり！）
+・単語328語／文法70問／会話45問／ならべかえ40問
+・まちがえた問題は「にがて ふくしゅう」でリベンジ
+・コインでペットをゲット、バッジ13種類、ランクは8段階
+・1日20問で たからばこ
+・課金（Robux）はありません
+
+小学生にもわかる、やさしい日本語の解説つき。
+
+英検®は、公益財団法人 日本英語検定協会の登録商標です。このゲームは、公益財団法人 日本英語検定協会の承認や推奨、その他の検討を受けたものではありません。</p>
+      <button class="copy" data-copy="descJa" type="button">説明文をコピー</button>
+    </div>
+    <div class="card">
+      <h3>はじめて Roblox を使う人には</h3>
+      <p>アプリの入れ方からバトル・ならべかえ・ごほうびの遊び方、こまったときの対処まで、子どもが読める言葉でまとめた あそびかたガイドがあります。</p>
+      <p><a href="https://claude.ai/artifact/FbDAW2P2bEnJ97tpYvtV5E"><b>えいけん5級 あそびかたガイドを開く</b></a></p>
+      <p class="note">英検は日本の試験なので、説明文は日本語だけにしています。</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="parents">
+  <div class="wrap grid g2">
+    <div>
+      <h2>保護者の方へ</h2>
+      <ul>
+        <li>このゲームには課金（Robux）のしくみはありません。コインはゲーム内だけのポイントです。</li>
+        <li>Roblox 標準のチャットは、どのゲームでも初期状態で使えるようになっています。</li>
+        <li>Roblox 自体のチャットや遊べる時間は、Roblox の保護者向け設定で管理できます。お子さんのアカウントに合わせて確認してください。</li>
+        <li>まずは公開範囲を自分（や家族）だけにしてテストし、問題がなければ公開するのがおすすめです。</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>問題を増やす・素材を作り直す</h3>
+      <p>問題は <code>src/EikenData.lua</code> に1行ずつ足して、ビルドしなおします。</p>
+      <div class="codebox"><pre id="build"><code>python3 build_eiken5_rbxlx.py
+/opt/homebrew/bin/python3.14 marketing/make_assets.py</code></pre><button class="copy" data-copy="build" type="button">コピー</button></div>
+      <p class="meta" style="margin-top:10px">2行目はロゴ・画像・動画をまとめて作り直します（数分かかります）。</p>
+    </div>
+  </div>
+</section>
+
+<footer class="band"><div class="wrap">えいけん5級 モンスターアイランド ／ フォルダ：<code>~/roblox/eiken5</code></div></footer>
+
+<script>
+{
+  const assets = [
+    {f:"icon_512.png", t:"ゲームアイコン", s:"512×512", u:"Creator Hub の「アイコン」に登録", cls:"square"},
+    {f:"thumbnail_1_keyart.png", t:"サムネイル1：キーアート", s:"1920×1080", u:"サムネイルの1枚目（いちばん目立つ）"},
+    {f:"thumbnail_2_battle.png", t:"サムネイル2：バトル", s:"1920×1080", u:"遊び方が伝わる画面"},
+    {f:"thumbnail_3_features.png", t:"サムネイル3：ペットとバッジ", s:"1920×1080", u:"ごほうび要素の紹介"},
+    {f:"logo_transparent.png", t:"ロゴ（背景なし）", s:"PNG・透過", u:"チラシ、お知らせ、SNS など", cls:"logo-c"},
+    {f:"promo_1080p.mp4", t:"プロモ動画", s:"約20秒・1080p", u:"SNS や紹介用（上で再生できます）", poster:"thumbnail_2_battle.png"},
+  ];
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  document.getElementById("assetGrid").innerHTML = assets.map(a => `
+    <figure class="card asset ${a.cls||""}" style="margin:0">
+      <img src="${esc(a.poster||a.f)}" alt="${esc(a.t)}" loading="lazy">
+      <figcaption><div class="file">${esc(a.f)}</div><div>${esc(a.t)}・${esc(a.s)}</div><div class="meta">${esc(a.u)}</div></figcaption>
+    </figure>`).join("");
+
+  const steps = [
+    {w:"手動", h:"Roblox アカウントを用意する", p:"保護者の方のアカウントで作るのがおすすめです。"},
+    {w:"手動", h:"Studio で「Roblox に公開」", p:"Eiken5MonsterIsland.rbxlx を開き、ファイル → Roblox に公開 → 新しい体験を作成。名前は「えいけん5級 モンスターアイランド」、説明文は下の文をコピーして使えます。"},
+    {w:"手動", h:"アイコンとサムネイルを登録", p:"Creator Hub（create.roblox.com）で体験を開き、icon_512.png と thumbnail_1〜3 をアップロードします。"},
+    {w:"手動", h:"アンケートに答える", p:"公開前に「成熟度とコンプライアンス」のアンケートに答えます。このゲームには暴力表現や課金はありません（チャットは Roblox 標準のもの）。"},
+    {w:"手動", h:"まず非公開でテスト → 公開", p:"公開範囲を自分だけにしてスマホやタブレットでも遊んでみてから、公開に切りかえます。"},
+    {w:"自動にできる", h:"問題を増やしたら publish.sh で更新", p:"2回目からは、ビルドとアップロードがコマンド1つでできます。", auto:true},
+  ];
+  document.getElementById("route").innerHTML = steps.map((s,i) => `
+    <li><div class="dot">${i+1}</div><div class="card"><h3>${esc(s.h)}<span class="who ${s.auto?"auto":""}">${esc(s.w)}</span></h3><p style="margin:0">${esc(s.p)}</p></div></li>`).join("");
+
+  const rows = [
+    ["Roblox アカウントの作成", false, "本人が Roblox の画面で行う"],
+    ["最初の体験（ゲーム）の作成", false, "Studio の「Roblox に公開」で作る"],
+    ["APIキーの作成", false, "本人が Creator Hub → Open Cloud で作る"],
+    ["アイコン・サムネイルの登録", false, "Creator Hub で画像をアップロード"],
+    ["公開範囲・アンケートなどの設定", false, "Creator Hub の設定画面で行う"],
+    ["ゲームの更新を公開", true, "publish.sh（Open Cloud の Place Publishing API）"],
+    ["ロゴ・画像・動画の作り直し", true, "marketing/make_assets.py"],
+  ];
+  document.getElementById("autoRows").innerHTML = rows.map(r => `
+    <tr><td>${esc(r[0])}</td><td class="${r[1]?"yes":"no"}">${r[1]?"できる":"できない"}</td><td>${esc(r[2])}</td></tr>`).join("");
+  for (const c of document.querySelectorAll(".stack td:not([data-l])")) {
+    const i = c.cellIndex;
+    c.dataset.l = c.closest("table").rows[0].cells[i]?.textContent || "";
+  }
+
+  for (const b of document.querySelectorAll("button.copy")) {
+    b.addEventListener("click", async () => {
+      const src = document.getElementById(b.dataset.copy);
+      const label = b.textContent;
+      try {
+        await navigator.clipboard.writeText(src.innerText.trim());
+        b.textContent = "コピーしました";
+      } catch (e) {
+        const r = document.createRange(); r.selectNodeContents(src);
+        const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+        b.textContent = "選択しました";
+      }
+      setTimeout(() => { b.textContent = label; }, 1600);
+    });
+  }
+}
+</script>
+</body>
+</html>

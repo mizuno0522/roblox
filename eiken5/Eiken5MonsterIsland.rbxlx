@@ -1,0 +1,2969 @@
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">
+	<Meta name="ExplicitAutoJoints">true</Meta>
+	<Item class="Workspace" referent="RBX8">
+		<Properties>
+			<string name="Name">Workspace</string>
+			<bool name="FilteringEnabled">true</bool>
+		</Properties>
+		<Item class="Part" referent="RBX7">
+        <Properties>
+            <string name="Name">Baseplate</string>
+            <bool name="Anchored">true</bool>
+            <bool name="Locked">true</bool>
+            <token name="Material">1280</token>
+            <Color3uint8 name="Color3uint8">4287017830</Color3uint8>
+            <CoordinateFrame name="CFrame">
+                <X>0</X><Y>-5</Y><Z>0</Z>
+                <R00>1</R00><R01>0</R01><R02>0</R02>
+                <R10>0</R10><R11>1</R11><R12>0</R12>
+                <R20>0</R20><R21>0</R21><R22>1</R22>
+            </CoordinateFrame>
+            <Vector3 name="size"><X>240</X><Y>10</Y><Z>240</Z></Vector3>
+        </Properties>
+    </Item>
+	</Item>
+	<Item class="Lighting" referent="RBX9">
+		<Properties>
+			<string name="Name">Lighting</string>
+			<float name="Brightness">2</float>
+			<float name="ClockTime">14</float>
+		</Properties>
+	</Item>
+	<Item class="ReplicatedStorage" referent="RBX10">
+		<Properties><string name="Name">ReplicatedStorage</string></Properties>
+		<Item class="ModuleScript" referent="RBX11">
+        <Properties>
+            <string name="Name">EikenData</string>
+            <ProtectedString name="Source"><![CDATA[-- EikenData (ModuleScript in ReplicatedStorage)
+-- 英検5級 対策ゲームの「問題データ」と「ゲームの設定（モンスター・ペット・バッジ・ランク）」、
+-- 出題・答え合わせの共通ロジック。サーバー（採点）とクライアント（画面）の両方から require される。
+--
+-- 問題を追加したいときは、下の WORDS / GRAMMAR / KAIWA / NARABE に行を足すだけでOK。
+--   GRAMMAR / KAIWA の c = { 正解, まちがい, まちがい, まちがい }（1番目が正解。画面ではシャッフルされる）
+--   id は重複しないようにする（にがて問題の記録に使う）
+--
+-- 英検5級の範囲：be動詞・一般動詞の現在形、現在進行形、can、命令文、Let's、疑問詞（what/who/where など）
+-- ※ 過去形・未来形・比べる文（er / est）は4級の範囲なので入れていない。
+
+local Data = {}
+
+---------------------------------------------------------------------------
+-- ランク（せいかい数の合計で上がる）
+---------------------------------------------------------------------------
+Data.RANKS = {
+	{ at = 0,   name = "えいごのたまご" },
+	{ at = 20,  name = "ひよこ" },
+	{ at = 50,  name = "みならい" },
+	{ at = 100, name = "チャレンジャー" },
+	{ at = 200, name = "エキスパート" },
+	{ at = 350, name = "マスター" },
+	{ at = 500, name = "えいけん5級はかせ" },
+	{ at = 800, name = "レジェンド" },
+}
+
+function Data.rankFor(totalCorrect)
+	local current, nextRank = Data.RANKS[1], Data.RANKS[2]
+	for i, r in ipairs(Data.RANKS) do
+		if totalCorrect >= r.at then
+			current = r
+			nextRank = Data.RANKS[i + 1]
+		end
+	end
+	return current, nextRank
+end
+
+---------------------------------------------------------------------------
+-- コイン（ごほうび）
+---------------------------------------------------------------------------
+Data.DAILY_GOAL = 20 -- 1日の もくひょう問題数（たっせいで たからばこ）
+Data.COINS_CORRECT = 10
+Data.COINS_STREAK_BONUS = 5 -- 5問れんぞくせいかいごと
+Data.COINS_WIN = 20 -- モンスターをたおした
+Data.COINS_PERFECT = 30 -- ぜんもんせいかい（★3）
+Data.COINS_DAILY_CHEST = 50 -- たからばこ
+
+---------------------------------------------------------------------------
+-- モンスター（モードごとに1体。問題に正解すると こうげき！）
+---------------------------------------------------------------------------
+Data.MONSTERS = {
+	-- images：ロゴと同じ絵（Roblox にアップロードした画像の ID）。空なら icon（絵文字）を使う
+	tango  = { name = "ことばスライム",    icon = "🟢", color = Color3.fromRGB(110, 210, 120),
+		images = { happy = "rbxassetid://104271342360158", hit = "rbxassetid://109461655091185", dizzy = "rbxassetid://89876384729634" } },
+	bunpo  = { name = "ぶんぽうゴーレム",  icon = "🗿", color = Color3.fromRGB(150, 140, 130) },
+	kaiwa  = { name = "おしゃべりドラゴン", icon = "🐉", color = Color3.fromRGB(240, 110, 90) },
+	narabe = { name = "パズルロボ",        icon = "🤖", color = Color3.fromRGB(120, 170, 230) },
+	moshi  = { name = "えいけんキング",    icon = "👑", color = Color3.fromRGB(250, 200, 60) },
+	nigate = { name = "にがてゴースト",    icon = "👻", color = Color3.fromRGB(180, 160, 230) },
+}
+Data.WIN_RATE = 0.7 -- 7わり正解でモンスターをたおせる
+
+-- 正答数 → ★の数（0 は まけ）
+function Data.starsFor(correct, total)
+	if total <= 0 then
+		return 0
+	end
+	local rate = correct / total
+	if rate >= 1 then
+		return 3
+	elseif rate >= 0.85 then
+		return 2
+	elseif rate >= Data.WIN_RATE then
+		return 1
+	end
+	return 0
+end
+
+---------------------------------------------------------------------------
+-- ペット（コインで買える。いっしょについてくる）
+---------------------------------------------------------------------------
+Data.PETS = {
+	{ id = "chick",   icon = "🐥", name = "ひよこ",     price = 100 },
+	{ id = "dog",     icon = "🐶", name = "いぬ",       price = 300 },
+	{ id = "cat",     icon = "🐱", name = "ねこ",       price = 300 },
+	{ id = "rabbit",  icon = "🐰", name = "うさぎ",     price = 500 },
+	{ id = "panda",   icon = "🐼", name = "パンダ",     price = 800 },
+	{ id = "fox",     icon = "🦊", name = "きつね",     price = 1200 },
+	{ id = "unicorn", icon = "🦄", name = "ユニコーン", price = 2000 },
+	{ id = "dragon",  icon = "🐲", name = "ドラゴン",   price = 3000 },
+}
+Data.PET_BY_ID = {}
+for _, p in ipairs(Data.PETS) do
+	Data.PET_BY_ID[p.id] = p
+end
+
+---------------------------------------------------------------------------
+-- バッジ（じっせき）
+---------------------------------------------------------------------------
+Data.BADGES = {
+	{ id = "first",    icon = "👣", name = "はじめの いっぽ",   desc = "はじめて せいかいする" },
+	{ id = "streak5",  icon = "🔥", name = "5れんぞく",         desc = "5問 れんぞくで せいかい" },
+	{ id = "streak10", icon = "☄️", name = "10れんぞく",        desc = "10問 れんぞくで せいかい" },
+	{ id = "win",      icon = "⚔️", name = "はじめての しょうり", desc = "モンスターを はじめて たおす" },
+	{ id = "perfect",  icon = "💯", name = "パーフェクト",       desc = "ぜんもん せいかいで ★3" },
+	{ id = "daily",    icon = "🎁", name = "きょうの もくひょう", desc = "1日 " .. Data.DAILY_GOAL .. "問 とく" },
+	{ id = "monster4", icon = "🗡️", name = "モンスターハンター", desc = "4しゅるいの モンスターを たおす" },
+	{ id = "king",     icon = "👑", name = "キングを たおせ",     desc = "もぎテストで えいけんキングを たおす" },
+	{ id = "c50",      icon = "🥉", name = "50問 せいかい",       desc = "せいかい数 50" },
+	{ id = "c200",     icon = "🥈", name = "200問 せいかい",      desc = "せいかい数 200" },
+	{ id = "c500",     icon = "🥇", name = "500問 せいかい",      desc = "せいかい数 500" },
+	{ id = "pet",      icon = "🐾", name = "はじめての なかま",   desc = "ペットを かう" },
+	{ id = "nigate",   icon = "✨", name = "にがて こくふく",     desc = "にがてゴーストを たおす" },
+}
+Data.BADGE_BY_ID = {}
+for _, b in ipairs(Data.BADGES) do
+	Data.BADGE_BY_ID[b.id] = b
+end
+
+---------------------------------------------------------------------------
+-- たんご（g = グループ。まちがいの選択肢は同じグループから選ばれる）
+---------------------------------------------------------------------------
+local WORDS = {
+	-- 動物
+	{ "dog", "いぬ", "animal" }, { "cat", "ねこ", "animal" }, { "bird", "鳥", "animal" },
+	{ "fish", "魚", "animal" }, { "rabbit", "うさぎ", "animal" }, { "horse", "馬", "animal" },
+	{ "lion", "ライオン", "animal" }, { "bear", "くま", "animal" }, { "monkey", "さる", "animal" },
+	{ "elephant", "ぞう", "animal" },
+	-- 色
+	{ "red", "赤", "color" }, { "blue", "青", "color" }, { "yellow", "黄色", "color" },
+	{ "green", "緑", "color" }, { "white", "白", "color" }, { "black", "黒", "color" },
+	{ "pink", "ピンク", "color" }, { "brown", "茶色", "color" }, { "purple", "むらさき", "color" },
+	-- 数
+	{ "one", "1", "number" }, { "two", "2", "number" }, { "three", "3", "number" },
+	{ "four", "4", "number" }, { "five", "5", "number" }, { "six", "6", "number" },
+	{ "seven", "7", "number" }, { "eight", "8", "number" }, { "nine", "9", "number" },
+	{ "ten", "10", "number" }, { "eleven", "11", "number" }, { "twelve", "12", "number" },
+	{ "twenty", "20", "number" }, { "fifty", "50", "number" }, { "hundred", "100", "number" },
+	-- たべもの
+	{ "apple", "りんご", "food" }, { "banana", "バナナ", "food" }, { "orange", "オレンジ", "food" },
+	{ "bread", "パン", "food" }, { "egg", "たまご", "food" }, { "milk", "牛乳（ぎゅうにゅう）", "food" },
+	{ "breakfast", "朝ごはん", "food" }, { "lunch", "昼ごはん", "food" }, { "dinner", "夕ごはん", "food" },
+	{ "water", "水", "food" }, { "rice", "ごはん・米", "food" }, { "cake", "ケーキ", "food" },
+	-- 学校
+	{ "teacher", "先生", "school" }, { "student", "生徒", "school" }, { "classroom", "教室", "school" },
+	{ "library", "図書館", "school" }, { "homework", "宿題", "school" }, { "pencil", "えんぴつ", "school" },
+	{ "eraser", "消しゴム", "school" }, { "desk", "つくえ", "school" }, { "notebook", "ノート", "school" },
+	{ "science", "理科", "school" }, { "math", "算数", "school" }, { "music", "音楽", "school" },
+	{ "English", "英語", "school" }, { "P.E.", "体育", "school" },
+	-- 家族・人
+	{ "mother", "お母さん", "people" }, { "father", "お父さん", "people" }, { "sister", "姉・妹", "people" },
+	{ "brother", "兄・弟", "people" }, { "grandmother", "おばあさん", "people" },
+	{ "grandfather", "おじいさん", "people" }, { "friend", "友だち", "people" }, { "boy", "男の子", "people" },
+	{ "girl", "女の子", "people" }, { "baby", "赤ちゃん", "people" },
+	-- 曜日・時
+	{ "Monday", "月曜日", "time" }, { "Tuesday", "火曜日", "time" }, { "Wednesday", "水曜日", "time" },
+	{ "Thursday", "木曜日", "time" }, { "Friday", "金曜日", "time" }, { "Saturday", "土曜日", "time" },
+	{ "Sunday", "日曜日", "time" }, { "morning", "朝", "time" }, { "afternoon", "午後", "time" },
+	{ "night", "夜", "time" }, { "today", "きょう", "time" }, { "week", "週", "time" },
+	-- 月
+	{ "January", "1月", "month" }, { "February", "2月", "month" }, { "March", "3月", "month" },
+	{ "April", "4月", "month" }, { "May", "5月", "month" }, { "June", "6月", "month" },
+	{ "July", "7月", "month" }, { "August", "8月", "month" }, { "September", "9月", "month" },
+	{ "October", "10月", "month" }, { "November", "11月", "month" }, { "December", "12月", "month" },
+	-- 場所・もの
+	{ "park", "公園", "place" }, { "station", "駅", "place" }, { "house", "家", "place" },
+	{ "school", "学校", "place" }, { "zoo", "動物園", "place" }, { "store", "店", "place" },
+	{ "kitchen", "台所", "place" }, { "room", "へや", "place" }, { "pool", "プール", "place" },
+	{ "bike", "自転車", "thing" }, { "car", "車", "thing" }, { "bag", "かばん", "thing" },
+	{ "cap", "ぼうし", "thing" }, { "clock", "時計（とけい）", "thing" }, { "umbrella", "かさ", "thing" },
+	{ "book", "本", "thing" }, { "chair", "いす", "thing" }, { "window", "まど", "thing" },
+	-- 動作（動詞）
+	{ "eat", "食べる", "verb" }, { "drink", "飲む", "verb" }, { "run", "走る", "verb" },
+	{ "swim", "泳ぐ", "verb" }, { "read", "読む", "verb" }, { "write", "書く", "verb" },
+	{ "sing", "歌う", "verb" }, { "study", "勉強する", "verb" }, { "cook", "料理する", "verb" },
+	{ "walk", "歩く", "verb" }, { "sleep", "ねむる", "verb" }, { "dance", "おどる", "verb" },
+	{ "listen", "聞く", "verb" }, { "speak", "話す", "verb" }, { "open", "開ける", "verb" },
+	{ "close", "閉める", "verb" }, { "help", "手伝う", "verb" }, { "use", "使う", "verb" },
+	{ "come", "来る", "verb" }, { "go", "行く", "verb" }, { "make", "作る", "verb" },
+	{ "wash", "洗う", "verb" }, { "jump", "ジャンプする", "verb" }, { "sit", "すわる", "verb" },
+	-- ようす（形容詞）
+	{ "big", "大きい", "adj" }, { "small", "小さい", "adj" }, { "tall", "背が高い", "adj" },
+	{ "long", "長い", "adj" }, { "new", "新しい", "adj" }, { "old", "古い", "adj" },
+	{ "hot", "暑い・熱い", "adj" }, { "cold", "寒い・冷たい", "adj" }, { "hungry", "おなかがすいた", "adj" },
+	{ "happy", "うれしい", "adj" }, { "sad", "悲しい", "adj" }, { "cute", "かわいい", "adj" },
+	{ "beautiful", "美しい", "adj" }, { "fast", "速い", "adj" }, { "good", "よい", "adj" },
+	{ "busy", "いそがしい", "adj" },
+	-- 天気・季節
+	{ "sunny", "晴れた", "weather" }, { "rainy", "雨の", "weather" }, { "cloudy", "くもりの", "weather" },
+	{ "snowy", "雪の", "weather" }, { "spring", "春", "weather" }, { "summer", "夏", "weather" },
+	{ "fall", "秋", "weather" }, { "winter", "冬", "weather" },
+	-- しゅみ・スポーツ
+	{ "soccer", "サッカー", "hobby" }, { "baseball", "野球", "hobby" }, { "tennis", "テニス", "hobby" },
+	{ "basketball", "バスケットボール", "hobby" }, { "piano", "ピアノ", "hobby" }, { "guitar", "ギター", "hobby" },
+	{ "picture", "絵・写真", "hobby" }, { "movie", "映画", "hobby" }, { "song", "歌", "hobby" },
+	-- しごと
+	{ "doctor", "医者", "job" }, { "nurse", "かんごし", "job" }, { "pilot", "パイロット", "job" },
+	{ "singer", "歌手", "job" }, { "farmer", "農家の人", "job" }, { "police officer", "警察官", "job" },
+	{ "dancer", "ダンサー", "job" }, { "dentist", "歯医者", "job" },
+	-- ▼ 追加分
+	-- 動物
+	{ "pig", "ぶた", "animal" }, { "cow", "牛", "animal" }, { "duck", "あひる", "animal" },
+	{ "tiger", "トラ", "animal" }, { "frog", "カエル", "animal" }, { "sheep", "ひつじ", "animal" },
+	{ "mouse", "ねずみ", "animal" }, { "panda", "パンダ", "animal" },
+	-- たべもの
+	{ "pizza", "ピザ", "food" }, { "salad", "サラダ", "food" }, { "soup", "スープ", "food" },
+	{ "ice cream", "アイスクリーム", "food" }, { "cookie", "クッキー", "food" }, { "tomato", "トマト", "food" },
+	{ "potato", "じゃがいも", "food" }, { "carrot", "にんじん", "food" }, { "strawberry", "いちご", "food" },
+	{ "lemon", "レモン", "food" }, { "juice", "ジュース", "food" }, { "coffee", "コーヒー", "food" },
+	{ "tea", "お茶", "food" }, { "sandwich", "サンドイッチ", "food" }, { "chicken", "とり肉", "food" },
+	-- 体
+	{ "head", "頭", "body" }, { "hand", "手", "body" }, { "foot", "足", "body" },
+	{ "eye", "目", "body" }, { "ear", "耳", "body" }, { "nose", "鼻", "body" },
+	{ "mouth", "口", "body" }, { "hair", "かみの毛", "body" }, { "face", "顔", "body" },
+	-- 服
+	{ "shirt", "シャツ", "clothes" }, { "shoes", "くつ", "clothes" }, { "jacket", "上着", "clothes" },
+	{ "skirt", "スカート", "clothes" }, { "sweater", "セーター", "clothes" }, { "socks", "くつ下", "clothes" },
+	{ "T-shirt", "Tシャツ", "clothes" }, { "dress", "ドレス・ワンピース", "clothes" },
+	-- 場所
+	{ "hospital", "病院", "place" }, { "restaurant", "レストラン", "place" }, { "bookstore", "本屋", "place" },
+	{ "city", "市・都市", "place" }, { "river", "川", "place" }, { "mountain", "山", "place" },
+	{ "sea", "海", "place" }, { "garden", "庭", "place" }, { "farm", "農場", "place" },
+	{ "country", "国", "place" }, { "gym", "体育館", "place" },
+	-- もの・乗り物
+	{ "box", "箱", "thing" }, { "ball", "ボール", "thing" }, { "computer", "コンピューター", "thing" },
+	{ "phone", "電話", "thing" }, { "table", "テーブル", "thing" }, { "door", "ドア", "thing" },
+	{ "bed", "ベッド", "thing" }, { "cup", "カップ", "thing" }, { "dish", "皿", "thing" },
+	{ "key", "かぎ", "thing" }, { "letter", "手紙", "thing" }, { "camera", "カメラ", "thing" },
+	{ "doll", "人形", "thing" }, { "bus", "バス", "thing" }, { "train", "電車", "thing" },
+	-- 動作（動詞）
+	{ "play", "（スポーツを）する・遊ぶ", "verb" }, { "like", "好きだ", "verb" }, { "have", "持っている・飼っている", "verb" },
+	{ "watch", "（テレビなどを）見る", "verb" }, { "know", "知っている", "verb" }, { "want", "ほしい", "verb" },
+	{ "stand", "立つ", "verb" }, { "buy", "買う", "verb" }, { "ride", "乗る", "verb" },
+	{ "fly", "飛ぶ", "verb" }, { "climb", "登る", "verb" }, { "draw", "（絵を）かく", "verb" },
+	{ "live", "住む", "verb" }, { "start", "始める", "verb" }, { "clean", "そうじする", "verb" },
+	{ "get up", "起きる", "verb" }, { "enjoy", "楽しむ", "verb" }, { "practice", "練習する", "verb" },
+	{ "teach", "教える", "verb" }, { "visit", "訪ねる", "verb" },
+	{ "wait", "待つ", "verb" }, { "catch", "つかまえる", "verb" },
+	-- ようす
+	{ "short", "短い・背が低い", "adj" }, { "young", "若い", "adj" },
+	{ "nice", "すてきな", "adj" }, { "fine", "元気な", "adj" }, { "kind", "親切な", "adj" },
+	{ "easy", "かんたんな", "adj" }, { "difficult", "むずかしい", "adj" }, { "slow", "おそい", "adj" },
+	{ "warm", "暖かい", "adj" }, { "cool", "すずしい・かっこいい", "adj" }, { "sleepy", "ねむい", "adj" },
+	{ "tired", "つかれた", "adj" }, { "interesting", "おもしろい", "adj" }, { "favorite", "いちばん好きな", "adj" },
+	{ "high", "高い", "adj" },
+	-- 天気
+	{ "windy", "風の強い", "weather" },
+	-- 時
+	{ "evening", "夕方", "time" }, { "tomorrow", "あした", "time" }, { "year", "年", "time" },
+	{ "hour", "1時間", "time" }, { "minute", "分", "time" }, { "weekend", "週末", "time" },
+	{ "now", "今", "time" }, { "every day", "毎日", "time" },
+	-- 何番目
+	{ "first", "1番目", "order" }, { "second", "2番目", "order" }, { "third", "3番目", "order" },
+	{ "fifth", "5番目", "order" }, { "tenth", "10番目", "order" },
+	-- 数（追加）
+	{ "thirteen", "13", "number" }, { "fifteen", "15", "number" }, { "thirty", "30", "number" },
+	{ "forty", "40", "number" },
+	-- 家族・人（追加）
+	{ "parents", "両親", "people" }, { "family", "家族", "people" }, { "son", "むすこ", "people" },
+	{ "daughter", "むすめ", "people" }, { "man", "男の人", "people" }, { "woman", "女の人", "people" },
+	{ "cousin", "いとこ", "people" }, { "aunt", "おばさん", "people" }, { "uncle", "おじさん", "people" },
+	-- 学校（追加）
+	{ "Japanese", "国語・日本語", "school" }, { "social studies", "社会", "school" }, { "art", "図工", "school" },
+	{ "class", "授業・クラス", "school" }, { "test", "テスト", "school" }, { "ruler", "じょうぎ", "school" },
+	{ "textbook", "教科書", "school" }, { "pen", "ペン", "school" },
+	-- しゅみ（追加）
+	{ "badminton", "バドミントン", "hobby" }, { "volleyball", "バレーボール", "hobby" }, { "swimming", "水泳", "hobby" },
+	{ "camping", "キャンプ", "hobby" }, { "shopping", "買い物", "hobby" }, { "violin", "バイオリン", "hobby" },
+	{ "drum", "たいこ", "hobby" }, { "comic book", "まんが", "hobby" },
+	-- しごと（追加）
+	{ "baker", "パン屋さん", "job" }, { "musician", "音楽家", "job" }, { "artist", "画家", "job" },
+	{ "driver", "運転手", "job" }, { "astronaut", "宇宙飛行士", "job" },
+}
+
+---------------------------------------------------------------------------
+-- ぶんぽう（英検5級 大問1 の形：( ) に入るものをえらぶ）
+---------------------------------------------------------------------------
+local GRAMMAR = {
+	{ id = "g01", q = "My sister (     ) tennis every Sunday.", c = { "plays", "play", "playing", "to play" },
+		h = "My sister は「自分・相手いがいの1人」。毎週のことなので play に s をつけて plays。" },
+	{ id = "g02", q = "I (     ) a student.", c = { "am", "is", "are", "be" },
+		h = "I のときの be動詞は am。I am ＝ I'm。" },
+	{ id = "g03", q = "A: (     ) you like apples?  B: Yes, I do.", c = { "Do", "Are", "Is", "Does" },
+		h = "答えが Yes, I do. なので Do you 〜? でたずねる。" },
+	{ id = "g04", q = "Ken is (     ) TV now.", c = { "watching", "watch", "watches", "to watch" },
+		h = "is ＋ 〜ing で「今〜している」。now があるのもヒント。" },
+	{ id = "g05", q = "A: (     ) you swim?  B: Yes, I can.", c = { "Can", "Do", "Are", "Is" },
+		h = "答えが Yes, I can. なので Can you 〜?（〜できますか）でたずねる。" },
+	{ id = "g06", q = "Tom and I (     ) good friends.", c = { "are", "is", "am", "be" },
+		h = "Tom and I（2人）はふくすうなので are。" },
+	{ id = "g07", q = "My mother (     ) like coffee.", c = { "doesn't", "don't", "isn't", "aren't" },
+		h = "My mother は1人なので、like の打ち消しは doesn't。" },
+	{ id = "g08", q = "A: (     ) is your birthday?  B: It's May 5.", c = { "When", "Where", "Who", "How" },
+		h = "答えが日付（May 5）なので「いつ？」の When。" },
+	{ id = "g09", q = "A: (     ) book is this?  B: It's Yuki's.", c = { "Whose", "Who", "Where", "How" },
+		h = "Yuki's（ユキのもの）と答えているので「だれの？」の Whose。" },
+	{ id = "g10", q = "A: (     ) do you go to school?  B: By bus.", c = { "How", "What", "Who", "Which" },
+		h = "By bus（バスで）は方法。「どうやって？」は How。" },
+	{ id = "g11", q = "(     ) many pencils do you have?", c = { "How", "What", "Which", "Where" },
+		h = "How many 〜? で「いくつ〜？」と数をたずねる。" },
+	{ id = "g12", q = "A: (     ) is that girl?  B: She's my sister.", c = { "Who", "What", "Where", "When" },
+		h = "「あの女の子はだれ？」なので Who。" },
+	{ id = "g13", q = "A: (     ) is my bag?  B: It's under the desk.", c = { "Where", "Who", "When", "How" },
+		h = "under the desk（つくえの下）は場所。「どこ？」は Where。" },
+	{ id = "g14", q = "A: (     ) time do you get up?  B: At six.", c = { "What", "Who", "Where", "How" },
+		h = "What time 〜? で「何時に〜？」。" },
+	{ id = "g15", q = "Let's (     ) soccer.", c = { "play", "plays", "playing", "to play" },
+		h = "Let's ＋ 動詞の元の形 で「〜しましょう」。" },
+	{ id = "g16", q = "(     ) run in the classroom.", c = { "Don't", "Doesn't", "Isn't", "Not" },
+		h = "Don't ＋ 動詞 で「〜してはいけません」。" },
+	{ id = "g17", q = "Please (     ) the window.", c = { "open", "opens", "opening", "to open" },
+		h = "Please ＋ 動詞の元の形 で「〜してください」。" },
+	{ id = "g18", q = "I get up (     ) six thirty.", c = { "at", "on", "in", "for" },
+		h = "時こく（6時30分）の前は at。" },
+	{ id = "g19", q = "My birthday is (     ) July.", c = { "in", "on", "at", "to" },
+		h = "月（July）の前は in。" },
+	{ id = "g20", q = "We have no school (     ) Sunday.", c = { "on", "in", "at", "of" },
+		h = "曜日（Sunday）の前は on。" },
+	{ id = "g21", q = "This is a picture (     ) my family.", c = { "of", "on", "at", "to" },
+		h = "a picture of 〜 で「〜の写真」。" },
+	{ id = "g22", q = "I like dogs, (     ) my brother likes cats.", c = { "but", "because", "so", "or" },
+		h = "「わたしは犬が好き、でも兄はネコが好き」。反対のことをつなぐ but（でも）。" },
+	{ id = "g23", q = "A: Is this your bag?  B: No, (     ) isn't.", c = { "it", "he", "she", "this" },
+		h = "this（これ）で聞かれたら、答えでは it を使う。" },
+	{ id = "g24", q = "A: Whose umbrella is this?  B: It's (     ).", c = { "mine", "my", "me", "I" },
+		h = "「わたしのもの」は mine。" },
+	{ id = "g25", q = "I know (     ). She is my classmate.", c = { "her", "she", "hers", "they" },
+		h = "know のあと（〜を）に来る形は her。" },
+	{ id = "g26", q = "Look! The cat (     ) on the bed.", c = { "is sleeping", "sleeps", "sleep", "to sleep" },
+		h = "Look!（見て！）は今起きていること。is 〜ing を使う。" },
+	{ id = "g27", q = "A: Are you a teacher?  B: Yes, I (     ).", c = { "am", "do", "are", "is" },
+		h = "Are you 〜? と聞かれたら Yes, I am. で答える。" },
+	{ id = "g28", q = "A: What (     ) your sister doing?  B: She's cooking.", c = { "is", "are", "does", "do" },
+		h = "「今〜している？」は be動詞 ＋ 〜ing。your sister には is。" },
+	{ id = "g29", q = "My brother (     ) a new bike.", c = { "has", "have", "is", "are" },
+		h = "My brother は1人なので have が has にかわる。" },
+	{ id = "g30", q = "Do you have (     ) pets?", c = { "any", "a", "one", "an" },
+		h = "pets（ふくすう）で「何か〜いる？」とたずねるときは any。" },
+	{ id = "g31", q = "Yumi can (     ) the piano well.", c = { "play", "plays", "playing", "to play" },
+		h = "can のあとは動詞の元の形。" },
+	{ id = "g32", q = "I usually walk (     ) school.", c = { "to", "at", "on", "in" },
+		h = "walk to 〜 で「〜へ歩いて行く」。" },
+	{ id = "g33", q = "A: (     ) sport do you like?  B: I like soccer.", c = { "What", "Where", "Who", "How" },
+		h = "What sport 〜? で「何のスポーツ？」。" },
+	{ id = "g34", q = "A: How (     ) is this cap?  B: It's 500 yen.", c = { "much", "many", "old", "long" },
+		h = "How much 〜? で「いくら？」とねだんをたずねる。" },
+	{ id = "g35", q = "A: How (     ) are you?  B: I'm ten years old.", c = { "old", "much", "many", "long" },
+		h = "How old 〜? で「何さい？」。" },
+	{ id = "g36", q = "Kenta (     ) his homework every day.", c = { "does", "do", "doing", "is" },
+		h = "Kenta は1人なので do が does にかわる。" },
+	{ id = "g37", q = "These (     ) my books.", c = { "are", "is", "am", "this" },
+		h = "These（これら）はふくすうなので are。" },
+	{ id = "g38", q = "Which do you like, tea (     ) coffee?", c = { "or", "and", "but", "so" },
+		h = "A or B で「A か B か」。どちらかをえらぶときは or。" },
+	{ id = "g39", q = "A: Where are you from?  B: I'm (     ) Australia.", c = { "from", "to", "at", "of" },
+		h = "I'm from 〜 で「〜の出身です」。" },
+	{ id = "g40", q = "Can I (     ) your eraser?", c = { "use", "uses", "using", "to use" },
+		h = "Can のあとは動詞の元の形。" },
+	{ id = "g41", q = "A: (     ) is this?  B: It's a pen.", c = { "What", "Who", "Where", "When" },
+		h = "「これは何？」なので What。" },
+	{ id = "g42", q = "My father (     ) to work by car.", c = { "goes", "go", "going", "to go" },
+		h = "My father は1人なので go に es をつけて goes。" },
+	{ id = "g43", q = "(     ) your hands before lunch.", c = { "Wash", "Washes", "Washing", "To wash" },
+		h = "「〜しなさい」は動詞の元の形で文を始める（命令文）。" },
+	{ id = "g44", q = "Mike and Ken (     ) playing soccer now.", c = { "are", "is", "am", "does" },
+		h = "Mike and Ken（2人）なので are ＋ 〜ing。" },
+	{ id = "g45", q = "A: Is your brother a student?  B: Yes, (     ) is.", c = { "he", "she", "it", "they" },
+		h = "your brother（男の人1人）は答えでは he になる。" },
+	{ id = "g46", q = "A: Do you have a pet?  B: No, I (     ).", c = { "don't", "doesn't", "isn't", "aren't" },
+		h = "Do you 〜? には No, I don't. で答える。" },
+	{ id = "g47", q = "A: Does Emi like music?  B: Yes, she (     ).", c = { "does", "do", "is", "are" },
+		h = "Does 〜? には does で答える。Yes, she does.。" },
+	{ id = "g48", q = "I go to the library (     ) Saturdays.", c = { "on", "at", "in", "to" },
+		h = "曜日の前は on。on Saturdays ＝ 毎週土曜日に。" },
+	{ id = "g49", q = "Let's go (     ) the park.", c = { "to", "at", "on", "of" },
+		h = "go to 〜 で「〜へ行く」。" },
+	{ id = "g50", q = "A: (     ) do you live?  B: In Osaka.", c = { "Where", "When", "Who", "What" },
+		h = "In Osaka（大阪に）は場所。「どこ？」は Where。" },
+	{ id = "g51", q = "A: (     ) are you?  B: I'm fine.", c = { "How", "Who", "What", "Where" },
+		h = "How are you?（元気？）。" },
+	{ id = "g52", q = "This is (     ) apple.", c = { "an", "a", "two", "many" },
+		h = "apple は a, i, u, e, o の音で始まるので a ではなく an。" },
+	{ id = "g53", q = "Look at (     ) birds in the tree.", c = { "those", "that", "this", "a" },
+		h = "birds（ふくすう）には those（あれらの）を使う。" },
+	{ id = "g54", q = "Kumi often (     ) her grandmother.", c = { "visits", "visit", "visiting", "to visit" },
+		h = "Kumi は1人なので visit に s をつけて visits。often ＝ よく。" },
+	{ id = "g55", q = "A: Who (     ) the piano in your family?  B: My mother does.", c = { "plays", "play", "playing", "to play" },
+		h = "Who（だれが）は1人としてあつかうので plays。" },
+	{ id = "g56", q = "My sister is a good (     ). She cooks every day.", c = { "cook", "cooks", "cooking", "to cook" },
+		h = "a good cook で「料理がじょうずな人」。a のあとなので名詞の cook。" },
+	{ id = "g57", q = "A: What do you do on Sundays?  B: I usually (     ) TV.", c = { "watch", "watches", "watching", "to watch" },
+		h = "I のときは動詞はそのまま。watch TV ＝ テレビを見る。" },
+	{ id = "g58", q = "There are many books in (     ) room.", c = { "my", "I", "me", "mine" },
+		h = "「わたしの へや」は my room。" },
+	{ id = "g59", q = "This is my friend. (     ) name is Lisa.", c = { "Her", "She", "Hers", "He" },
+		h = "「彼女の名前」は her name。" },
+	{ id = "g60", q = "A: How many brothers do you have?  B: I have (     ) brothers.", c = { "two", "a", "one", "an" },
+		h = "brothers（ふくすう）なので 2人以上。two brothers。" },
+	{ id = "g61", q = "(     ) quiet in the library, please.", c = { "Be", "Are", "Is", "Am" },
+		h = "「静かにしなさい」の命令文は be動詞の元の形 Be で始める。" },
+	{ id = "g62", q = "A: What time is it?  B: It's seven (     ).", c = { "o'clock", "hour", "time", "clock" },
+		h = "「7時ちょうど」は seven o'clock。" },
+	{ id = "g63", q = "We (     ) not hungry now.", c = { "are", "is", "am", "do" },
+		h = "We のときの be動詞は are。" },
+	{ id = "g64", q = "I listen (     ) music every night.", c = { "to", "at", "in", "for" },
+		h = "listen to 〜 で「〜を聞く」。" },
+	{ id = "g65", q = "A: Is that your bike?  B: No, it's (     ).", c = { "his", "he", "him", "they" },
+		h = "「彼のもの」は his。" },
+	{ id = "g66", q = "I am (     ) the tennis club.", c = { "in", "on", "at", "to" },
+		h = "be in 〜 club で「〜部に入っている」。" },
+	{ id = "g67", q = "Please come (     ) my house.", c = { "to", "at", "in", "on" },
+		h = "come to 〜 で「〜に来る」。" },
+	{ id = "g68", q = "A: Are these your pencils?  B: Yes, (     ) are.", c = { "they", "it", "this", "we" },
+		h = "these（これら）で聞かれたら、答えでは they を使う。" },
+	{ id = "g69", q = "A: What (     ) do you like?  B: I like red.", c = { "color", "time", "day", "sport" },
+		h = "red（赤）と答えているので What color（何色）。" },
+	{ id = "g70", q = "A: Can your brother ski?  B: No, he (     ).", c = { "can't", "doesn't", "isn't", "don't" },
+		h = "Can 〜? には can / can't で答える。" },
+}
+
+---------------------------------------------------------------------------
+-- かいわ（英検5級 大問2 の形：会話の (  ) に入るものをえらぶ）
+---------------------------------------------------------------------------
+local KAIWA = {
+	{ id = "k01", a = "How are you?", c = { "I'm fine, thank you.", "I'm ten years old.", "It's sunny.", "Yes, I am." },
+		h = "How are you?（元気？）には I'm fine.（元気です）と答える。" },
+	{ id = "k02", a = "Thank you for the present.", c = { "You're welcome.", "I'm sorry.", "See you.", "Good night." },
+		h = "お礼を言われたら You're welcome.（どういたしまして）。" },
+	{ id = "k03", a = "What time is it?", c = { "It's three o'clock.", "It's Monday.", "It's sunny.", "It's mine." },
+		h = "What time 〜? は時こくをたずねている。" },
+	{ id = "k04", a = "Can I use your pen?", c = { "Sure. Here you are.", "No, I'm not.", "Yes, I do.", "I'm fine." },
+		h = "Can I 〜?（〜してもいい？）には Sure.（いいよ）。Here you are. は「はい、どうぞ」。" },
+	{ id = "k05", a = "How is the weather today?", c = { "It's cloudy.", "It's Friday.", "It's ten.", "It's my bag." },
+		h = "天気をたずねているので It's cloudy.（くもりです）。" },
+	{ id = "k06", a = "Nice to meet you.", c = { "Nice to meet you, too.", "You're welcome.", "I'm sorry.", "Good night." },
+		h = "はじめて会ったときは Nice to meet you, too.（こちらこそ よろしく）と返す。" },
+	{ id = "k07", a = "Let's go to the park.", c = { "Yes, let's.", "No, I'm not.", "You're welcome.", "It's mine." },
+		h = "Let's 〜.（〜しよう）にさんせいするときは Yes, let's.（うん、そうしよう）。" },
+	{ id = "k08", a = "What color do you like?", c = { "I like blue.", "It's Monday.", "Yes, I do.", "I'm fine." },
+		h = "What color（何色？）と聞かれているので色を答える。" },
+	{ id = "k09", a = "Mom, where is my cap?", c = { "It's on your bed.", "It's blue.", "It's five dollars.", "It's Sunday." },
+		h = "Where（どこ？）と聞いているので場所を答える。" },
+	{ id = "k10", a = "How much is this T-shirt?", c = { "It's 1,000 yen.", "It's yours.", "It's three o'clock.", "It's on Sunday." },
+		h = "How much 〜? はねだんをたずねている。" },
+	{ id = "k11", a = "Whose bike is this?", c = { "It's my brother's.", "It's new.", "It's by the door.", "Yes, it is." },
+		h = "Whose（だれの？）には「〜のもの」と答える。my brother's ＝ 兄（弟）のもの。" },
+	{ id = "k12", a = "What are you doing?", c = { "I'm doing my homework.", "I'm fine.", "Yes, I am.", "It's on the desk." },
+		h = "What are you doing?（何をしているの？）には I'm 〜ing. で答える。" },
+	{ id = "k13", a = "See you tomorrow!", c = { "See you.", "Nice to meet you.", "I'm sorry.", "Here you are." },
+		h = "「またあした！」と言われたら See you.（またね）。" },
+	{ id = "k14", a = "Which do you like, dogs or cats?", c = { "I like cats.", "Yes, I do.", "No, I don't.", "I have a dog." },
+		h = "Which（どっち？）には Yes / No ではなく、どちらかを答える。" },
+	{ id = "k15", a = "How many cats do you have?", c = { "I have two.", "I'm two.", "Yes, I do.", "They're black." },
+		h = "How many（いくつ？）には数を答える。" },
+	{ id = "k16", a = "Who is that tall boy?", c = { "He's my cousin, Ken.", "He's playing soccer.", "He's fine.", "He's in the gym." },
+		h = "Who（だれ？）には、その人がだれかを答える。cousin ＝ いとこ。" },
+	{ id = "k17", a = "Let's play soccer after school.", c = { "Sorry, I can't. I'm busy today.", "You're welcome.", "It's mine.", "Good night." },
+		h = "さそいをことわるときは Sorry, I can't.（ごめん、できないんだ）。" },
+	{ id = "k18", a = "Here you are.", c = { "Thank you.", "Good night.", "I'm ten.", "No, it isn't." },
+		h = "物をわたされたら Thank you.（ありがとう）。" },
+	{ id = "k19", a = "When is your birthday?", c = { "It's April 10.", "It's ten o'clock.", "It's sunny.", "It's mine." },
+		h = "When（いつ？）＋ birthday なので日付を答える。" },
+	{ id = "k20", a = "Good night, Mom.", c = { "Good night.", "Good morning.", "Nice to meet you.", "Here you are." },
+		h = "夜、ねる前のあいさつには Good night. で返す。" },
+	{ id = "k21", a = "Is this your notebook?", c = { "No, it isn't. It's Mike's.", "No, I don't.", "Yes, I am.", "Yes, you can." },
+		h = "Is this 〜? には Yes, it is. / No, it isn't. で答える。" },
+	{ id = "k22", a = "Do you play the piano?", c = { "Yes, I do.", "Yes, I am.", "Yes, it is.", "Yes, you are." },
+		h = "Do you 〜? には Yes, I do. / No, I don't. で答える。" },
+	{ id = "k23", a = "What day is it today?", c = { "It's Wednesday.", "It's sunny.", "It's three.", "It's July 5." },
+		h = "What day（何曜日？）なので曜日を答える。" },
+	{ id = "k24", a = "Where do you live?", c = { "I live in Kobe.", "I'm fine.", "At seven.", "By bike." },
+		h = "Where（どこ？）なので場所を答える。" },
+	{ id = "k25", a = "How do you go to school?", c = { "I walk.", "At eight.", "I'm a student.", "It's big." },
+		h = "How（どうやって？）なので方法を答える。walk ＝ 歩く。" },
+	{ id = "k26", a = "Do you like baseball?", c = { "Yes, I do. I play it every day.", "Yes, I am.", "No, it isn't.", "I'm ten." },
+		h = "Do you 〜? には Yes, I do. / No, I don't.。" },
+	{ id = "k27", a = "Can you swim?", c = { "Yes, I can.", "Yes, I do.", "Yes, it is.", "No, I'm not." },
+		h = "Can you 〜? には Yes, I can. / No, I can't.。" },
+	{ id = "k28", a = "Excuse me. Where is the station?", c = { "It's over there.", "It's ten o'clock.", "It's 200 yen.", "It's Monday." },
+		h = "場所を聞かれているので It's over there.（あそこです）。" },
+	{ id = "k29", a = "What's this?", c = { "It's a present for you.", "It's three o'clock.", "Yes, it is.", "It's Friday." },
+		h = "What's this?（これは何？）には物の名前を答える。" },
+	{ id = "k30", a = "Good morning, Mr. Brown.", c = { "Good morning.", "Good night.", "See you.", "You're welcome." },
+		h = "朝のあいさつには Good morning. で返す。" },
+	{ id = "k31", a = "What do you want for your birthday?", c = { "I want a new bike.", "It's in May.", "I'm ten.", "Yes, I do." },
+		h = "「誕生日に何がほしい？」なので I want 〜.（〜がほしい）。" },
+	{ id = "k32", a = "What's your favorite subject?", c = { "I like science.", "It's Tuesday.", "Yes, it is.", "I'm in the classroom." },
+		h = "subject ＝ 教科。好きな教科を答える。" },
+	{ id = "k33", a = "How old is your sister?", c = { "She's twelve.", "She's tall.", "She's at home.", "She's my sister." },
+		h = "How old（何さい？）なので年れいを答える。" },
+	{ id = "k34", a = "Are you hungry?", c = { "Yes. Let's eat lunch.", "Yes, I do.", "No, it isn't.", "It's lunch." },
+		h = "Are you 〜? には Yes / No ＋ I am のなかま で答える。ここでは「うん、昼ごはんを食べよう」。" },
+	{ id = "k35", a = "Is it cold today?", c = { "Yes, it is.", "Yes, I am.", "No, I don't.", "It's Monday." },
+		h = "Is it 〜? には Yes, it is. / No, it isn't.。" },
+	{ id = "k36", a = "Which pencil is yours?", c = { "The red one.", "Yes, it is.", "I have two.", "At school." },
+		h = "Which（どれ？）には「赤いの」のように、どれかを答える。" },
+	{ id = "k37", a = "Can you help me, Dad?", c = { "Sure. What is it?", "You're welcome.", "Me, too.", "Good night." },
+		h = "「手伝って」に「いいよ、何？」と答えるのが自然。" },
+	{ id = "k38", a = "I'm sorry.", c = { "That's all right.", "Thank you.", "Here you are.", "Nice to meet you." },
+		h = "あやまられたら That's all right.（だいじょうぶだよ）。" },
+	{ id = "k39", a = "What time do you go to bed?", c = { "At nine thirty.", "In my room.", "Every day.", "With my dog." },
+		h = "What time（何時に？）なので時こくを答える。" },
+	{ id = "k40", a = "Who is your English teacher?", c = { "Ms. Green is.", "In the classroom.", "On Monday.", "It's English." },
+		h = "Who（だれ？）なので人を答える。" },
+	{ id = "k41", a = "Where are you, Tom?", c = { "I'm in the kitchen.", "I'm fine.", "I'm eleven.", "I'm a student." },
+		h = "Where（どこ？）なので、いる場所を答える。" },
+	{ id = "k42", a = "What are you eating?", c = { "A sandwich.", "In the park.", "At noon.", "Yes, I am." },
+		h = "What（何を？）なので食べている物を答える。" },
+	{ id = "k43", a = "How many students are in your class?", c = { "Thirty.", "Ten years old.", "At school.", "Every day." },
+		h = "How many（何人？）なので数を答える。" },
+	{ id = "k44", a = "Do you have a pen?", c = { "Yes. Here you are.", "Yes, I am.", "No, it isn't.", "You're welcome." },
+		h = "「ペン持ってる？」に「うん、はいどうぞ」。" },
+	{ id = "k45", a = "Let's sing a song together.", c = { "OK. Let's sing.", "Thank you.", "I'm fine.", "See you." },
+		h = "Let's 〜.（〜しよう）に OK. で答える。" },
+}
+
+---------------------------------------------------------------------------
+-- ならべかえ（英検5級 大問3 の形：日本語に合うように単語をならべる）
+---------------------------------------------------------------------------
+local NARABE = {
+	{ id = "n01", jp = "わたしは毎朝7時に起きます。", en = "I get up at seven every morning." },
+	{ id = "n02", jp = "あなたは何のスポーツが好きですか。", en = "What sport do you like?" },
+	{ id = "n03", jp = "わたしの兄はギターをひくことができます。", en = "My brother can play the guitar." },
+	{ id = "n04", jp = "わたしたちは放課後、公園でサッカーをします。", en = "We play soccer in the park after school." },
+	{ id = "n05", jp = "これはわたしの新しい自転車です。", en = "This is my new bike." },
+	{ id = "n06", jp = "今、何時ですか。", en = "What time is it now?" },
+	{ id = "n07", jp = "彼女は今、本を読んでいます。", en = "She is reading a book now." },
+	{ id = "n08", jp = "わたしはねこがとても好きです。", en = "I like cats very much." },
+	{ id = "n09", jp = "あなたには兄弟がいますか。", en = "Do you have any brothers?" },
+	{ id = "n10", jp = "あなたはどこに住んでいますか。", en = "Where do you live?" },
+	{ id = "n11", jp = "まどを開けてください。", en = "Please open the window." },
+	{ id = "n12", jp = "ケンは何時にねますか。", en = "What time does Ken go to bed?" },
+	{ id = "n13", jp = "夏はわたしのいちばん好きな季節です。", en = "Summer is my favorite season." },
+	{ id = "n14", jp = "夕ごはんの前に宿題をしなさい。", en = "Do your homework before dinner." },
+	{ id = "n15", jp = "わたしの父は車で仕事に行きます。", en = "My father goes to work by car." },
+	{ id = "n16", jp = "このペンはだれのものですか。", en = "Whose pen is this?" },
+	{ id = "n17", jp = "いっしょに昼ごはんを食べましょう。", en = "Let's eat lunch together." },
+	{ id = "n18", jp = "わたしは朝はテレビを見ません。", en = "I don't watch TV in the morning." },
+	{ id = "n19", jp = "あなたはピアノをひくことができますか。", en = "Can you play the piano?" },
+	{ id = "n20", jp = "わたしの母は料理がじょうずです。", en = "My mother is a good cook." },
+	{ id = "n21", jp = "わたしは毎日、英語を勉強します。", en = "I study English every day." },
+	{ id = "n22", jp = "あなたのお姉さんは何さいですか。", en = "How old is your sister?" },
+	{ id = "n23", jp = "わたしのかばんはつくえの下にあります。", en = "My bag is under the desk." },
+	{ id = "n24", jp = "トムはサッカーがじょうずです。", en = "Tom is a good soccer player." },
+	{ id = "n25", jp = "あなたは何色が好きですか。", en = "What color do you like?" },
+	{ id = "n26", jp = "わたしは自転車で学校に行きます。", en = "I go to school by bike." },
+	{ id = "n27", jp = "あなたはねこを何びき飼っていますか。", en = "How many cats do you have?" },
+	{ id = "n28", jp = "わたしの父は今、料理をしています。", en = "My father is cooking now." },
+	{ id = "n29", jp = "図書館では静かにしなさい。", en = "Be quiet in the library." },
+	{ id = "n30", jp = "ケンは毎週日曜日にテニスをします。", en = "Ken plays tennis on Sundays." },
+	{ id = "n31", jp = "あなたの誕生日はいつですか。", en = "When is your birthday?" },
+	{ id = "n32", jp = "わたしの妹は泳ぐことができません。", en = "My sister cannot swim." },
+	{ id = "n33", jp = "あれはだれの自転車ですか。", en = "Whose bike is that?" },
+	{ id = "n34", jp = "わたしは夕ごはんのあとにテレビを見ます。", en = "I watch TV after dinner." },
+	{ id = "n35", jp = "わたしの家族は東京に住んでいます。", en = "My family lives in Tokyo." },
+	{ id = "n36", jp = "公園へ行きましょう。", en = "Let's go to the park." },
+	{ id = "n37", jp = "あなたはどこでテニスをしますか。", en = "Where do you play tennis?" },
+	{ id = "n38", jp = "これはわたしのお気に入りの本です。", en = "This is my favorite book." },
+	{ id = "n39", jp = "あなたは朝ごはんに何を食べますか。", en = "What do you eat for breakfast?" },
+	{ id = "n40", jp = "わたしの母は毎朝コーヒーを飲みます。", en = "My mother drinks coffee every morning." },
+}
+
+---------------------------------------------------------------------------
+-- 索引づくり
+---------------------------------------------------------------------------
+Data.WORDS = {}
+Data.WORD_BY_EN = {}
+Data.WORDS_BY_GROUP = {}
+for _, w in ipairs(WORDS) do
+	local entry = { en = w[1], ja = w[2], g = w[3] }
+	assert(not Data.WORD_BY_EN[entry.en], "duplicate word " .. entry.en)
+	table.insert(Data.WORDS, entry)
+	Data.WORD_BY_EN[entry.en] = entry
+	Data.WORDS_BY_GROUP[entry.g] = Data.WORDS_BY_GROUP[entry.g] or {}
+	table.insert(Data.WORDS_BY_GROUP[entry.g], entry)
+end
+
+Data.GRAMMAR, Data.KAIWA, Data.NARABE = GRAMMAR, KAIWA, NARABE
+Data.BY_ID = {}
+for _, list in ipairs({ GRAMMAR, KAIWA, NARABE }) do
+	for _, item in ipairs(list) do
+		assert(not Data.BY_ID[item.id], "duplicate question id " .. item.id)
+		Data.BY_ID[item.id] = item
+	end
+end
+
+-- "I get up at seven every morning." → { "I","get",... }, "."
+function Data.splitSentence(en)
+	local body, punct = en:match("^(.-)([%.%?!])$")
+	if not body then
+		body, punct = en, ""
+	end
+	local words = {}
+	for word in body:gmatch("%S+") do
+		table.insert(words, word)
+	end
+	return words, punct
+end
+
+local function shuffle(t)
+	for i = #t, 2, -1 do
+		local j = math.random(i)
+		t[i], t[j] = t[j], t[i]
+	end
+	return t
+end
+Data.shuffle = shuffle
+
+---------------------------------------------------------------------------
+-- 出題: id から画面に出す問題を作る
+--   choice 問題 → { id, kind="choice", sub, prompt, choices, answer, speakBefore, speakAfter, hint }
+--   ならべかえ  → { id, kind="order", sub, prompt, tiles, answer, punct, speakAfter, hint }
+-- word の id は "w|<英語>|e2j" または "w|<英語>|j2e"
+---------------------------------------------------------------------------
+function Data.buildQuestion(id)
+	local wordEn, dir = id:match("^w|(.+)|([ej]2[ej])$")
+	if wordEn then
+		local entry = Data.WORD_BY_EN[wordEn]
+		if not entry then
+			return nil
+		end
+		local key = dir == "e2j" and "ja" or "en"
+		local pool = {}
+		local seen = { [entry.ja] = true, [entry.en] = true }
+		for _, other in ipairs(shuffle(table.clone(Data.WORDS_BY_GROUP[entry.g]))) do
+			if not seen[other.ja] and not seen[other.en] then
+				seen[other.ja], seen[other.en] = true, true
+				table.insert(pool, other[key])
+				if #pool == 3 then
+					break
+				end
+			end
+		end
+		local choices = { entry[key] }
+		for _, c in ipairs(pool) do
+			table.insert(choices, c)
+		end
+		return {
+			id = id,
+			kind = "choice",
+			sub = dir == "e2j" and "この英語の いみは どれかな？" or "英語で なんと言う？",
+			prompt = dir == "e2j" and entry.en or entry.ja,
+			choices = shuffle(choices),
+			answer = entry[key],
+			speakBefore = dir == "e2j" and entry.en or nil,
+			speakAfter = entry.en,
+			hint = entry.en .. "  ＝  " .. entry.ja,
+		}
+	end
+
+	local item = Data.BY_ID[id]
+	if not item then
+		return nil
+	end
+	if item.q then
+		local filled = item.q:gsub("%(%s*%)", function()
+			return item.c[1]
+		end)
+		filled = filled:gsub("[AB]: ", "")
+		return {
+			id = id,
+			kind = "choice",
+			sub = "(     ) に入るものを えらぼう",
+			prompt = item.q,
+			choices = shuffle(table.clone(item.c)),
+			answer = item.c[1],
+			speakAfter = filled,
+			hint = item.h,
+		}
+	elseif item.a then
+		return {
+			id = id,
+			kind = "choice",
+			sub = "会話の (     ) に入るものを えらぼう",
+			prompt = "A: " .. item.a .. "\nB: (          )",
+			choices = shuffle(table.clone(item.c)),
+			answer = item.c[1],
+			speakBefore = item.a,
+			speakAfter = item.a .. " ... " .. item.c[1],
+			hint = item.h,
+		}
+	else
+		local words, punct = Data.splitSentence(item.en)
+		local tiles = table.clone(words)
+		-- 正解と同じ順にならないようにシャッフル
+		for _ = 1, 10 do
+			shuffle(tiles)
+			if table.concat(tiles, " ") ~= table.concat(words, " ") then
+				break
+			end
+		end
+		return {
+			id = id,
+			kind = "order",
+			sub = "日本語に合うように、ことばを ならべよう",
+			prompt = item.jp,
+			tiles = tiles,
+			answer = table.concat(words, " "),
+			punct = punct,
+			speakAfter = item.en,
+			hint = "せいかい： " .. item.en,
+		}
+	end
+end
+
+-- 採点（サーバーが使う）。given は選んだ選択肢の文字列、ならべかえはスペース区切りの文。
+function Data.check(id, given)
+	if type(id) ~= "string" or type(given) ~= "string" then
+		return false, nil
+	end
+	local wordEn, dir = id:match("^w|(.+)|([ej]2[ej])$")
+	local answer
+	if wordEn then
+		local entry = Data.WORD_BY_EN[wordEn]
+		if entry then
+			answer = dir == "e2j" and entry.ja or entry.en
+		end
+	else
+		local item = Data.BY_ID[id]
+		if item and item.c then
+			answer = item.c[1]
+		elseif item and item.en then
+			answer = table.concat((Data.splitSentence(item.en)), " ")
+		end
+	end
+	if not answer then
+		return false, nil
+	end
+	return given == answer, answer
+end
+
+---------------------------------------------------------------------------
+-- モードごとの問題セット（id のリスト）
+---------------------------------------------------------------------------
+local function pickIds(list, n)
+	local ids = {}
+	for _, item in ipairs(shuffle(table.clone(list))) do
+		table.insert(ids, item.id)
+		if #ids == n then
+			break
+		end
+	end
+	return ids
+end
+
+local function pickWordIds(n)
+	local ids = {}
+	for _, w in ipairs(shuffle(table.clone(Data.WORDS))) do
+		table.insert(ids, "w|" .. w.en .. "|" .. (math.random() < 0.5 and "e2j" or "j2e"))
+		if #ids == n then
+			break
+		end
+	end
+	return ids
+end
+
+Data.MODES = {
+	{ key = "tango",  icon = "🍎", name = "たんご",           desc = "ことばの いみ 10問",       color = Color3.fromRGB(255, 140, 90) },
+	{ key = "bunpo",  icon = "✏️", name = "ぶんぽう",         desc = "(  ) をうめよう 10問",      color = Color3.fromRGB(90, 170, 255) },
+	{ key = "kaiwa",  icon = "💬", name = "かいわ",           desc = "会話の こたえ 10問",       color = Color3.fromRGB(120, 205, 110) },
+	{ key = "narabe", icon = "🧩", name = "ならべかえ",       desc = "文を つくろう 5問",        color = Color3.fromRGB(190, 130, 255) },
+	{ key = "moshi",  icon = "🏆", name = "もぎテスト",       desc = "ぜんぶ まぜて 20問",       color = Color3.fromRGB(255, 200, 60) },
+	{ key = "nigate", icon = "🔁", name = "にがて ふくしゅう", desc = "まちがえた問題に リベンジ", color = Color3.fromRGB(255, 110, 150) },
+}
+
+-- weakIds: にがてモード用（プロフィールから渡す）
+function Data.makeSet(mode, weakIds)
+	if mode == "tango" then
+		return pickWordIds(10)
+	elseif mode == "bunpo" then
+		return pickIds(GRAMMAR, 10)
+	elseif mode == "kaiwa" then
+		return pickIds(KAIWA, 10)
+	elseif mode == "narabe" then
+		return pickIds(NARABE, 5)
+	elseif mode == "moshi" then
+		local ids = {}
+		for _, part in ipairs({ pickWordIds(6), pickIds(GRAMMAR, 6), pickIds(KAIWA, 4), pickIds(NARABE, 4) }) do
+			for _, id in ipairs(part) do
+				table.insert(ids, id)
+			end
+		end
+		return ids
+	elseif mode == "nigate" then
+		local ids = {}
+		for _, id in ipairs(shuffle(table.clone(weakIds or {}))) do
+			if Data.buildQuestion(id) then
+				table.insert(ids, id)
+				if #ids == 10 then
+					break
+				end
+			end
+		end
+		return ids
+	end
+	return {}
+end
+
+return Data
+]]></ProtectedString>
+        </Properties>
+    </Item>
+		<Item class="Folder" referent="RBX12">
+			<Properties><string name="Name">EikenRemotes</string></Properties>
+			<Item class="RemoteFunction" referent="RBX1">
+        <Properties><string name="Name">GetProfile</string></Properties>
+    </Item>
+<Item class="RemoteFunction" referent="RBX2">
+        <Properties><string name="Name">StartSet</string></Properties>
+    </Item>
+<Item class="RemoteFunction" referent="RBX3">
+        <Properties><string name="Name">SubmitAnswer</string></Properties>
+    </Item>
+<Item class="RemoteFunction" referent="RBX4">
+        <Properties><string name="Name">FinishSet</string></Properties>
+    </Item>
+<Item class="RemoteFunction" referent="RBX5">
+        <Properties><string name="Name">BuyPet</string></Properties>
+    </Item>
+<Item class="RemoteFunction" referent="RBX6">
+        <Properties><string name="Name">EquipPet</string></Properties>
+    </Item>
+		</Item>
+	</Item>
+	<Item class="ServerScriptService" referent="RBX13">
+		<Properties><string name="Name">ServerScriptService</string></Properties>
+		<Item class="Script" referent="RBX14">
+        <Properties>
+            <string name="Name">EikenServer</string>
+            <ProtectedString name="Source"><![CDATA[-- EikenServer (Script in ServerScriptService)
+-- 採点・コイン・ランク・モンスターバトルの勝ち負け・バッジ・ペット・たからばこ・
+-- にがて問題の記録・セーブ（DataStore）を担当する。
+-- クライアントからは「問題id と えらんだ答え」だけを受け取り、正誤やコインはすべてサーバーで決める。
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local DataStoreService = game:GetService("DataStoreService")
+
+local Data = require(ReplicatedStorage:WaitForChild("EikenData"))
+local Remotes = ReplicatedStorage:WaitForChild("EikenRemotes")
+
+local DATASTORE_NAME = "Eiken5Progress_v1"
+local MAX_WEAK = 200
+
+local store
+do
+	local ok, result = pcall(function()
+		return DataStoreService:GetDataStore(DATASTORE_NAME)
+	end)
+	if ok then
+		store = result
+	else
+		warn("[Eiken] DataStore が使えません（Studio では「APIサービスへのアクセス」を有効にするとセーブできます）:", result)
+	end
+end
+
+---------------------------------------------------------------------------
+-- ロビー（ステージ）づくり
+---------------------------------------------------------------------------
+local function makeLabelGui(part, face, text, canvas)
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = face
+	gui.CanvasSize = canvas
+	gui.Parent = part
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.GothamBlack
+	label.TextScaled = true
+	label.TextColor3 = Color3.new(1, 1, 1)
+	label.Text = text
+	label.Parent = gui
+	return label
+end
+
+local function buildLobby()
+	local folder = Instance.new("Folder")
+	folder.Name = "EikenLobby"
+	folder.Parent = workspace
+
+	local spawn = Instance.new("SpawnLocation")
+	spawn.Name = "Spawn"
+	spawn.Anchored = true
+	spawn.Size = Vector3.new(12, 1, 12)
+	spawn.Position = Vector3.new(0, 0.5, 0)
+	spawn.Color = Color3.fromRGB(255, 220, 120)
+	spawn.Material = Enum.Material.SmoothPlastic
+	spawn.Duration = 0
+	spawn.Parent = folder
+
+	local sign = Instance.new("Part")
+	sign.Name = "TitleSign"
+	sign.Anchored = true
+	sign.Size = Vector3.new(36, 14, 1)
+	sign.Position = Vector3.new(0, 9, -26)
+	sign.Color = Color3.fromRGB(40, 90, 170)
+	sign.Material = Enum.Material.SmoothPlastic
+	sign.Parent = folder
+	-- スポーン（手前＝+Z がわ）から読めるように、Back 面に文字を出す
+	local signLabel = makeLabelGui(sign, Enum.NormalId.Back, "えいけん5級\nモンスターアイランド 🏝️", Vector2.new(720, 280))
+	signLabel.TextColor3 = Color3.fromRGB(255, 225, 80) -- 黄色の文字に こい紺のふちどり
+	signLabel.TextStrokeColor3 = Color3.fromRGB(15, 30, 70)
+	signLabel.TextStrokeTransparency = 0
+
+	-- モンスターの像（台に のると その モンスターと バトル）
+	local order = { "tango", "bunpo", "kaiwa", "narabe", "nigate", "moshi" }
+	local modeOf = {}
+	for _, md in ipairs(Data.MODES) do
+		modeOf[md.key] = md
+	end
+	for i, key in ipairs(order) do
+		local m = Data.MONSTERS[key]
+		local x = (i - 3.5) * 11
+		local pedestal = Instance.new("Part")
+		pedestal.Name = "Statue_" .. key
+		pedestal.Anchored = true
+		pedestal.Size = Vector3.new(6, 2, 6)
+		pedestal.Position = Vector3.new(x, 1, -14)
+		pedestal.Color = m.color
+		pedestal.Material = Enum.Material.SmoothPlastic
+		pedestal.Parent = folder
+		pedestal:SetAttribute("Mode", key)
+		-- 上の面：モードの名前（たんご・ぶんぽう…）／手前の面：のって バトル！
+		local md = modeOf[key]
+		local topLabel = makeLabelGui(pedestal, Enum.NormalId.Top, md and (md.icon .. "\n" .. md.name) or m.name, Vector2.new(200, 200))
+		topLabel.Rotation = 90 -- 青い看板の がわを 上にして読めるように、右に90度まわす
+		makeLabelGui(pedestal, Enum.NormalId.Back, "のって バトル！", Vector2.new(300, 100))
+		-- 台の上：モンスターの名前（上）と アイコン（下）
+		local bb = Instance.new("BillboardGui")
+		bb.Size = UDim2.fromOffset(200, 170)
+		bb.StudsOffset = Vector3.new(0, 5, 0)
+		bb.MaxDistance = 120
+		bb.Parent = pedestal
+		local art = m.images and m.images.happy or ""
+		local icon
+		if art ~= "" then
+			icon = Instance.new("ImageLabel")
+			icon.Image = art
+			icon.ScaleType = Enum.ScaleType.Fit
+		else
+			icon = Instance.new("TextLabel")
+			icon.TextScaled = true
+			icon.Text = m.icon
+		end
+		icon.Size = UDim2.fromScale(1, 0.68)
+		icon.Position = UDim2.fromScale(0, 0.32)
+		icon.BackgroundTransparency = 1
+		icon.Parent = bb
+		local name = Instance.new("TextLabel")
+		name.Size = UDim2.fromScale(1, 0.3)
+		name.Position = UDim2.fromScale(0, 0)
+		-- 白い札に こい色の文字（うしろの看板や空に まぎれないように）
+		name.BackgroundColor3 = Color3.new(1, 1, 1)
+		name.BackgroundTransparency = 0.05
+		name.Font = Enum.Font.GothamBlack
+		name.TextScaled = true
+		name.TextColor3 = Color3.fromRGB(40, 40, 70)
+		name.TextStrokeTransparency = 1
+		name.Text = m.name
+		name.Parent = bb
+		local nc = Instance.new("UICorner")
+		nc.CornerRadius = UDim.new(0.4, 0)
+		nc.Parent = name
+		local ns = Instance.new("UIStroke")
+		ns.Color = m.color
+		ns.Thickness = 3
+		ns.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		ns.Parent = name
+		local np = Instance.new("UIPadding")
+		np.PaddingLeft = UDim.new(0, 8)
+		np.PaddingRight = UDim.new(0, 8)
+		np.PaddingTop = UDim.new(0, 3)
+		np.PaddingBottom = UDim.new(0, 3)
+		np.Parent = name
+	end
+
+	-- ABC ブロック（かざり）
+	local letters = { "A", "B", "C", "D", "E", "F", "G", "H" }
+	local colors = {
+		Color3.fromRGB(255, 120, 120), Color3.fromRGB(255, 190, 90), Color3.fromRGB(255, 235, 100),
+		Color3.fromRGB(130, 220, 120), Color3.fromRGB(110, 190, 255), Color3.fromRGB(170, 140, 255),
+		Color3.fromRGB(255, 150, 210), Color3.fromRGB(120, 230, 220),
+	}
+	for i, letter in ipairs(letters) do
+		local angle = (i - 1) / #letters * math.pi + math.pi * 0.05
+		local block = Instance.new("Part")
+		block.Name = "Block_" .. letter
+		block.Anchored = true
+		block.Size = Vector3.new(5, 5, 5)
+		block.Position = Vector3.new(math.cos(angle) * 24, 2.5, math.sin(angle) * 18 + 6)
+		block.Color = colors[i]
+		block.Material = Enum.Material.SmoothPlastic
+		block.Parent = folder
+		for _, face in ipairs({ Enum.NormalId.Front, Enum.NormalId.Back, Enum.NormalId.Left, Enum.NormalId.Right, Enum.NormalId.Top }) do
+			makeLabelGui(block, face, letter, Vector2.new(100, 100))
+		end
+	end
+end
+buildLobby()
+
+---------------------------------------------------------------------------
+-- プロフィール
+---------------------------------------------------------------------------
+local profiles = {} -- [player] = profile
+local sessions = {} -- [player] = { mode, correct, answered, streak, lastAnswerAt }
+
+local function today()
+	return os.date("!%Y%m%d", os.time() + 9 * 3600) -- 日本時間の日付
+end
+
+local function newProfile()
+	return {
+		coins = 0,
+		totalCorrect = 0,
+		totalAnswered = 0,
+		bestStreak = 0,
+		weak = {}, -- { [id] = true }
+		stars = {}, -- { [mode] = いちばんよい★ }
+		badges = {}, -- { [badgeId] = true }
+		pets = {}, -- { [petId] = true }
+		equipped = nil, -- petId
+		daily = { day = today(), count = 0, chest = false },
+	}
+end
+
+local function refreshDaily(profile)
+	if profile.daily.day ~= today() then
+		profile.daily = { day = today(), count = 0, chest = false }
+	end
+end
+
+local function listKeys(t)
+	local out = {}
+	for k in pairs(t) do
+		table.insert(out, k)
+	end
+	return out
+end
+
+local function summary(profile)
+	refreshDaily(profile)
+	local rank, nextRank = Data.rankFor(profile.totalCorrect)
+	return {
+		coins = profile.coins,
+		totalCorrect = profile.totalCorrect,
+		totalAnswered = profile.totalAnswered,
+		bestStreak = profile.bestStreak,
+		rankName = rank.name,
+		rankAt = rank.at,
+		nextRankName = nextRank and nextRank.name or nil,
+		nextRankAt = nextRank and nextRank.at or nil,
+		dailyCount = profile.daily.count,
+		dailyGoal = Data.DAILY_GOAL,
+		dailyChest = profile.daily.chest,
+		weakIds = listKeys(profile.weak),
+		stars = profile.stars,
+		badges = profile.badges,
+		pets = profile.pets,
+		equipped = profile.equipped,
+	}
+end
+
+-- バッジを付与。新しく取れたものだけ newList に入れる
+local function award(profile, badgeId, newList)
+	if not profile.badges[badgeId] and Data.BADGE_BY_ID[badgeId] then
+		profile.badges[badgeId] = true
+		table.insert(newList, badgeId)
+	end
+end
+
+---------------------------------------------------------------------------
+-- 見た目：リーダーボード・頭の上のランク・ペット
+---------------------------------------------------------------------------
+local function updatePet(player)
+	local profile = profiles[player]
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not (profile and root) then
+		return
+	end
+	local old = root:FindFirstChild("EikenPet")
+	if old then
+		old:Destroy()
+	end
+	local oldAtt = root:FindFirstChild("EikenPetAttachment")
+	if oldAtt then
+		oldAtt:Destroy()
+	end
+	local pet = profile.equipped and Data.PET_BY_ID[profile.equipped]
+	if not pet then
+		return
+	end
+	local att = Instance.new("Attachment")
+	att.Name = "EikenPetAttachment"
+	att.Position = Vector3.new(2.6, 1.2, 1.5)
+	att.Parent = root
+	local bb = Instance.new("BillboardGui")
+	bb.Name = "EikenPet"
+	bb.Adornee = att
+	bb.Size = UDim2.fromScale(2.4, 2.4) -- スタッド単位でキャラと一緒に大きさがかわる
+	bb.LightInfluence = 0
+	bb.MaxDistance = 100
+	bb.Parent = root
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.TextScaled = true
+	label.Text = pet.icon
+	label.Parent = bb
+end
+
+local function updateDisplays(player)
+	local profile = profiles[player]
+	if not profile then
+		return
+	end
+	local rank = Data.rankFor(profile.totalCorrect)
+	local stats = player:FindFirstChild("leaderstats")
+	if stats then
+		stats["💰コイン"].Value = profile.coins
+		stats["せいかい数"].Value = profile.totalCorrect
+	end
+	local character = player.Character
+	local head = character and character:FindFirstChild("Head")
+	if head then
+		local bb = head:FindFirstChild("RankTag")
+		if not bb then
+			bb = Instance.new("BillboardGui")
+			bb.Name = "RankTag"
+			bb.Size = UDim2.fromOffset(220, 40)
+			bb.StudsOffset = Vector3.new(0, 2.4, 0)
+			bb.MaxDistance = 80
+			bb.Parent = head
+			local label = Instance.new("TextLabel")
+			label.Name = "Label"
+			label.Size = UDim2.fromScale(1, 1)
+			label.BackgroundTransparency = 1
+			label.Font = Enum.Font.GothamBold
+			label.TextScaled = true
+			label.TextColor3 = Color3.fromRGB(255, 230, 90)
+			label.TextStrokeTransparency = 0.3
+			label.Parent = bb
+		end
+		bb.Label.Text = "🏅 " .. rank.name
+	end
+end
+
+---------------------------------------------------------------------------
+-- セーブ / ロード
+---------------------------------------------------------------------------
+local function loadProfile(player)
+	local profile = newProfile()
+	if store then
+		local ok, saved = pcall(function()
+			return store:GetAsync("u_" .. player.UserId)
+		end)
+		if ok and type(saved) == "table" then
+			for k, v in pairs(saved) do
+				profile[k] = v
+			end
+			for _, key in ipairs({ "weak", "stars", "badges", "pets" }) do
+				if type(profile[key]) ~= "table" then
+					profile[key] = {}
+				end
+			end
+			if type(profile.daily) ~= "table" then
+				profile.daily = { day = today(), count = 0, chest = false }
+			end
+		elseif not ok then
+			warn("[Eiken] ロード失敗:", saved)
+		end
+	end
+	return profile
+end
+
+local function saveProfile(player)
+	local profile = profiles[player]
+	if not (store and profile) then
+		return
+	end
+	local ok, err = pcall(function()
+		store:SetAsync("u_" .. player.UserId, profile)
+	end)
+	if not ok then
+		warn("[Eiken] セーブ失敗:", err)
+	end
+end
+
+Players.PlayerAdded:Connect(function(player)
+	local stats = Instance.new("Folder")
+	stats.Name = "leaderstats"
+	local coins = Instance.new("IntValue")
+	coins.Name = "💰コイン"
+	coins.Parent = stats
+	local correct = Instance.new("IntValue")
+	correct.Name = "せいかい数"
+	correct.Parent = stats
+	stats.Parent = player
+
+	profiles[player] = loadProfile(player)
+	sessions[player] = { mode = nil, correct = 0, answered = 0, streak = 0, lastAnswerAt = 0 }
+
+	local function onCharacter(character)
+		character:WaitForChild("Head", 10)
+		character:WaitForChild("HumanoidRootPart", 10)
+		updateDisplays(player)
+		updatePet(player)
+	end
+	player.CharacterAdded:Connect(onCharacter)
+	if player.Character then
+		task.spawn(onCharacter, player.Character)
+	end
+	updateDisplays(player)
+end)
+
+Players.PlayerRemoving:Connect(function(player)
+	saveProfile(player)
+	profiles[player] = nil
+	sessions[player] = nil
+end)
+
+game:BindToClose(function()
+	if not store then
+		return
+	end
+	for _, player in ipairs(Players:GetPlayers()) do
+		task.spawn(saveProfile, player)
+	end
+	task.wait(2)
+end)
+
+task.spawn(function()
+	while true do
+		task.wait(120)
+		for _, player in ipairs(Players:GetPlayers()) do
+			saveProfile(player)
+		end
+	end
+end)
+
+---------------------------------------------------------------------------
+-- リモート
+---------------------------------------------------------------------------
+local function waitProfile(player)
+	for _ = 1, 100 do
+		if profiles[player] then
+			return profiles[player]
+		end
+		task.wait(0.1)
+	end
+	return nil
+end
+
+Remotes.GetProfile.OnServerInvoke = function(player)
+	local profile = waitProfile(player)
+	return profile and summary(profile) or nil
+end
+
+-- バトル（問題セット）開始
+Remotes.StartSet.OnServerInvoke = function(player, mode)
+	local session = sessions[player]
+	if not session or not Data.MONSTERS[mode] then
+		return false
+	end
+	session.mode = mode
+	session.correct, session.answered, session.streak = 0, 0, 0
+	return true
+end
+
+-- 1問こたえたとき
+Remotes.SubmitAnswer.OnServerInvoke = function(player, id, given)
+	local profile = waitProfile(player)
+	local session = sessions[player]
+	if not (profile and session and session.mode) then
+		return nil
+	end
+	local correct, answer = Data.check(id, given)
+	if answer == nil then
+		return nil
+	end
+
+	-- 連打でコインかせぎができないように、0.5秒以内の答えはコインなし
+	local now = os.clock()
+	local tooFast = now - session.lastAnswerAt < 0.5
+	session.lastAnswerAt = now
+
+	local newBadges = {}
+	local oldRank = Data.rankFor(profile.totalCorrect)
+	local gained = 0
+	local chest = false
+	session.answered += 1
+	profile.totalAnswered += 1
+	refreshDaily(profile)
+	profile.daily.count += 1
+
+	if correct then
+		session.correct += 1
+		session.streak += 1
+		profile.totalCorrect += 1
+		profile.bestStreak = math.max(profile.bestStreak, session.streak)
+		profile.weak[id] = nil
+		if not tooFast then
+			gained = Data.COINS_CORRECT
+			if session.streak % 5 == 0 then
+				gained += Data.COINS_STREAK_BONUS
+			end
+		end
+		award(profile, "first", newBadges)
+		if session.streak >= 5 then
+			award(profile, "streak5", newBadges)
+		end
+		if session.streak >= 10 then
+			award(profile, "streak10", newBadges)
+		end
+		if profile.totalCorrect >= 50 then
+			award(profile, "c50", newBadges)
+		end
+		if profile.totalCorrect >= 200 then
+			award(profile, "c200", newBadges)
+		end
+		if profile.totalCorrect >= 500 then
+			award(profile, "c500", newBadges)
+		end
+	else
+		session.streak = 0
+		profile.weak[id] = true
+		if #listKeys(profile.weak) > MAX_WEAK then
+			profile.weak[next(profile.weak)] = nil
+		end
+	end
+
+	-- 1日のもくひょう達成 → たからばこ
+	if profile.daily.count >= Data.DAILY_GOAL and not profile.daily.chest then
+		profile.daily.chest = true
+		chest = true
+		gained += Data.COINS_DAILY_CHEST
+		award(profile, "daily", newBadges)
+	end
+
+	profile.coins += gained
+	local newRank = Data.rankFor(profile.totalCorrect)
+	updateDisplays(player)
+
+	return {
+		correct = correct,
+		answer = answer,
+		gained = gained,
+		streak = session.streak,
+		chest = chest,
+		newBadges = newBadges,
+		rankUp = newRank.name ~= oldRank.name and newRank.name or nil,
+		profile = summary(profile),
+	}
+end
+
+-- バトル終了。正答数はサーバー側でかぞえた値を使う。
+Remotes.FinishSet.OnServerInvoke = function(player)
+	local profile = waitProfile(player)
+	local session = sessions[player]
+	if not (profile and session and session.mode) then
+		return nil
+	end
+	local mode = session.mode
+	local correct, answered = session.correct, session.answered
+	session.mode = nil
+	session.correct, session.answered = 0, 0
+
+	local newBadges = {}
+	local stars = Data.starsFor(correct, answered)
+	local won = stars > 0 and answered >= 3
+	local bonus = 0
+	if won then
+		bonus += Data.COINS_WIN
+		award(profile, "win", newBadges)
+		if stars == 3 then
+			bonus += Data.COINS_PERFECT
+			award(profile, "perfect", newBadges)
+		end
+		local firstWinHere = (profile.stars[mode] or 0) == 0
+		profile.stars[mode] = math.max(profile.stars[mode] or 0, stars)
+		if mode == "moshi" then
+			award(profile, "king", newBadges)
+		elseif mode == "nigate" then
+			award(profile, "nigate", newBadges)
+		end
+		local beaten = 0
+		for _, s in pairs(profile.stars) do
+			if s > 0 then
+				beaten += 1
+			end
+		end
+		if beaten >= 4 then
+			award(profile, "monster4", newBadges)
+		end
+		if firstWinHere then
+			bonus += 20 -- はじめてたおしたモンスターはボーナス
+		end
+	end
+	profile.coins += bonus
+	updateDisplays(player)
+	task.spawn(saveProfile, player)
+
+	return {
+		mode = mode,
+		correct = correct,
+		answered = answered,
+		stars = stars,
+		won = won,
+		bonus = bonus,
+		newBadges = newBadges,
+		profile = summary(profile),
+	}
+end
+
+-- ペットを買う
+Remotes.BuyPet.OnServerInvoke = function(player, petId)
+	local profile = waitProfile(player)
+	local pet = Data.PET_BY_ID[petId]
+	if not (profile and pet) then
+		return { ok = false, msg = "そのペットは いないよ" }
+	end
+	if profile.pets[petId] then
+		return { ok = false, msg = "もう もっているよ" }
+	end
+	if profile.coins < pet.price then
+		return { ok = false, msg = "コインが あと " .. (pet.price - profile.coins) .. " たりないよ" }
+	end
+	profile.coins -= pet.price
+	profile.pets[petId] = true
+	profile.equipped = petId
+	local newBadges = {}
+	award(profile, "pet", newBadges)
+	updateDisplays(player)
+	updatePet(player)
+	task.spawn(saveProfile, player)
+	return { ok = true, newBadges = newBadges, profile = summary(profile) }
+end
+
+-- ペットをつれていく / しまう（petId = nil でしまう）
+Remotes.EquipPet.OnServerInvoke = function(player, petId)
+	local profile = waitProfile(player)
+	if not profile then
+		return nil
+	end
+	if petId == nil or profile.pets[petId] then
+		profile.equipped = petId
+		updatePet(player)
+	end
+	return summary(profile)
+end
+]]></ProtectedString>
+        </Properties>
+    </Item>
+	</Item>
+	<Item class="StarterPlayer" referent="RBX15">
+		<Properties><string name="Name">StarterPlayer</string></Properties>
+		<Item class="StarterPlayerScripts" referent="RBX16">
+			<Properties><string name="Name">StarterPlayerScripts</string></Properties>
+			<Item class="LocalScript" referent="RBX17">
+        <Properties>
+            <string name="Name">EikenClient</string>
+            <ProtectedString name="Source"><![CDATA[-- EikenClient (LocalScript in StarterPlayerScripts)
+-- 英検5級 モンスターアイランド の画面（ホーム・バトル・けっか・ペットショップ・バッジ）をつくる。
+-- 正誤とコインはサーバーが決める。クライアントは表示と演出だけ。
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local SoundService = game:GetService("SoundService")
+local Workspace = game:GetService("Workspace")
+local GuiService = game:GetService("GuiService")
+local TextChatService = game:GetService("TextChatService")
+
+local player = Players.LocalPlayer
+local Data = require(ReplicatedStorage:WaitForChild("EikenData"))
+local Remotes = ReplicatedStorage:WaitForChild("EikenRemotes")
+
+math.randomseed(os.clock() * 1000)
+
+---------------------------------------------------------------------------
+-- 色・フォント
+---------------------------------------------------------------------------
+local C = {
+	bg = Color3.fromRGB(255, 250, 238),
+	panel = Color3.fromRGB(255, 255, 255),
+	ink = Color3.fromRGB(50, 50, 70),
+	sub = Color3.fromRGB(120, 120, 140),
+	blue = Color3.fromRGB(70, 150, 255),
+	green = Color3.fromRGB(80, 200, 110),
+	red = Color3.fromRGB(240, 90, 90),
+	yellow = Color3.fromRGB(255, 205, 60),
+	gray = Color3.fromRGB(215, 215, 225),
+	choice = Color3.fromRGB(235, 243, 255),
+}
+local FONT = Enum.Font.GothamBold
+local FONT_BLACK = Enum.Font.GothamBlack
+
+local function new(class, props, parent)
+	local inst = Instance.new(class)
+	for k, v in pairs(props or {}) do
+		inst[k] = v
+	end
+	if parent then
+		inst.Parent = parent
+	end
+	return inst
+end
+
+local function corner(parent, r)
+	return new("UICorner", { CornerRadius = UDim.new(0, r or 14) }, parent)
+end
+
+local function stroke(parent, color, thickness)
+	return new("UIStroke", {
+		Color = color or C.gray,
+		Thickness = thickness or 2,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+	}, parent)
+end
+
+local function label(parent, props)
+	local l = new("TextLabel", {
+		BackgroundTransparency = 1,
+		Font = FONT,
+		TextColor3 = C.ink,
+		TextScaled = true,
+		TextWrapped = true,
+	}, parent)
+	for k, v in pairs(props) do
+		l[k] = v
+	end
+	return l
+end
+
+local function textSize(l, max)
+	new("UITextSizeConstraint", { MaxTextSize = max }, l)
+	return l
+end
+
+local function button(parent, props, onClick)
+	local b = new("TextButton", {
+		Font = FONT,
+		TextColor3 = Color3.new(1, 1, 1),
+		TextScaled = true,
+		TextWrapped = true,
+		AutoButtonColor = true,
+		BackgroundColor3 = C.blue,
+	}, parent)
+	for k, v in pairs(props) do
+		b[k] = v
+	end
+	corner(b, 14)
+	new("UIPadding", {
+		PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10),
+		PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 6),
+	}, b)
+	if onClick then
+		b.Activated:Connect(onClick)
+	end
+	return b
+end
+
+local function tween(inst, time, props, style, dir)
+	local t = TweenService:Create(inst, TweenInfo.new(time, style or Enum.EasingStyle.Quad, dir or Enum.EasingDirection.Out), props)
+	t:Play()
+	return t
+end
+
+---------------------------------------------------------------------------
+-- 音（効果音）と よみあげ（Text-to-Speech）
+---------------------------------------------------------------------------
+local function sfx(speed, volume)
+	local s = new("Sound", {
+		SoundId = "rbxasset://sounds/electronicpingshort.wav",
+		PlaybackSpeed = speed or 1,
+		Volume = volume or 0.6,
+	}, SoundService)
+	s:Play()
+	s.Ended:Connect(function()
+		s:Destroy()
+	end)
+	task.delay(3, function()
+		if s.Parent then
+			s:Destroy()
+		end
+	end)
+end
+
+local function sfxCorrect()
+	sfx(1.3)
+	task.delay(0.09, sfx, 1.7)
+end
+local function sfxWrong()
+	sfx(0.55, 0.5)
+end
+local function sfxFanfare()
+	for i, sp in ipairs({ 1, 1.25, 1.5, 2 }) do
+		task.delay((i - 1) * 0.12, sfx, sp, 0.7)
+	end
+end
+
+local ttsEnabled = true -- ホーム画面で ON/OFF
+local ttsBroken = false -- この環境で使えないとわかったら true
+local speakButtons = {}
+
+local function refreshSpeakButtons()
+	for _, b in ipairs(speakButtons) do
+		b.Visible = ttsEnabled and not ttsBroken
+	end
+end
+
+local ttsNotify -- あとで toast を使って、よみあげの失敗を画面に出す
+local ttsWarnedAt = -999
+local function ttsFail(reason)
+	warn("[Eiken] よみあげが再生できません:", reason)
+	if ttsNotify and os.clock() - ttsWarnedAt > 60 then -- お知らせは1分に1回まで
+		ttsWarnedAt = os.clock()
+		ttsNotify(reason)
+	end
+end
+
+-- Roblox の よみあげは、1分あたりの回数に上限がある（1人で遊ぶと 1分に7回くらい）。
+-- 一度つくった音声はとっておいて使い回し、新しくつくる回数をおさえる。
+local ttsCache = {} -- text → 読みこみ済みの AudioTextToSpeech
+local ttsCacheOrder = {}
+local ttsRequests = {} -- 新しくつくった時刻（直近1分）
+local TTS_AUTO_PER_MIN = 4 -- 自動のよみあげは1分に4回まで（🔊ボタンのぶんを残しておく）
+local TTS_MAX_PER_MIN = 6
+local TTS_VOICE = "4"
+
+local function ttsRecentCount()
+	local now = os.clock()
+	local keep = {}
+	for _, t in ipairs(ttsRequests) do
+		if now - t < 60 then
+			table.insert(keep, t)
+		end
+	end
+	ttsRequests = keep
+	return #keep
+end
+
+local function newTts(text)
+	local tts = Instance.new("AudioTextToSpeech")
+	-- 英語の音声を聞かせたいので、自動翻訳（日本語に訳してから読む）をしない
+	pcall(function()
+		tts.AutoLocalize = false
+	end)
+	-- 声の種類（"1"〜"10"）。指定しないと音声が作られないことがある。"4" = アメリカ英語・女性
+	pcall(function()
+		tts.VoiceId = TTS_VOICE
+	end)
+	tts.Text = text
+	pcall(function()
+		tts.Speed = 0.85
+	end)
+	pcall(function()
+		tts.Volume = 1
+	end)
+	local out = Instance.new("AudioDeviceOutput")
+	out.Parent = tts
+	local wire = Instance.new("Wire")
+	wire.SourceInstance = tts
+	wire.TargetInstance = out
+	wire.Parent = tts
+	tts.Parent = SoundService
+	return tts
+end
+
+local function loadTts(tts)
+	local status, done = nil, false
+	task.spawn(function()
+		local okLoad, st = pcall(function()
+			return tts:LoadAsync()
+		end)
+		status = okLoad and st or ("LoadAsync: " .. tostring(st))
+		done = true
+	end)
+	local t0 = os.clock()
+	while not done and os.clock() - t0 < 8 do
+		task.wait(0.1)
+	end
+	if not done then
+		return "Timeout"
+	end
+	return status
+end
+
+local function speak(text, manual)
+	if not text or not ttsEnabled or ttsBroken then
+		return
+	end
+	task.spawn(function()
+		local cached = ttsCache[text]
+		if cached and cached.Parent then
+			pcall(function()
+				cached:Stop()
+				cached.TimePosition = 0
+			end)
+			cached:Play()
+			return
+		end
+		local n = ttsRecentCount()
+		if n >= TTS_MAX_PER_MIN or (not manual and n >= TTS_AUTO_PER_MIN) then
+			if manual then
+				ttsFail("RateLimit")
+			end
+			return -- 自動のよみあげは、だまってお休み
+		end
+		table.insert(ttsRequests, os.clock())
+		local ok, tts = pcall(newTts, text)
+		if not ok then
+			ttsBroken = true -- この環境には よみあげの仕組みがない
+			refreshSpeakButtons()
+			ttsFail(tostring(tts))
+			return
+		end
+		local status = loadTts(tts)
+		if status ~= Enum.AssetFetchStatus.Success then
+			-- 読みこみに失敗しても、Play で読めることがあるので試してみる
+			pcall(function()
+				tts:Play()
+			end)
+			task.wait(3)
+			local played = false
+			pcall(function()
+				played = tts.TimeLength > 0 or tts.TimePosition > 0
+			end)
+			if not played then
+				ttsFail(typeof(status) == "EnumItem" and status.Name or tostring(status))
+				tts:Destroy()
+			end
+			return
+		end
+		ttsCache[text] = tts
+		table.insert(ttsCacheOrder, text)
+		if #ttsCacheOrder > 60 then
+			local old = table.remove(ttsCacheOrder, 1)
+			if ttsCache[old] then
+				ttsCache[old]:Destroy()
+				ttsCache[old] = nil
+			end
+		end
+		tts:Play()
+	end)
+end
+
+-- モンスターの絵：画像があれば画像、なければ絵文字。mood = "happy" / "hit" / "dizzy"
+local function hasArt(monster)
+	return monster and monster.images and monster.images.happy and monster.images.happy ~= ""
+end
+local function setMonsterArt(lbl, monster, mood)
+	local art = lbl:FindFirstChild("Art")
+	if hasArt(monster) then
+		local img = monster.images[mood]
+		if not img or img == "" then
+			img = monster.images.happy
+		end
+		if not art then
+			art = new("ImageLabel", {
+				Name = "Art",
+				Size = UDim2.fromScale(1, 1),
+				BackgroundTransparency = 1,
+				ScaleType = Enum.ScaleType.Fit,
+			}, lbl)
+		end
+		art.Image = img
+		art.Visible = true
+		lbl.Text = ""
+	else
+		if art then
+			art.Visible = false
+		end
+		lbl.Text = mood == "dizzy" and "😵" or monster.icon
+	end
+end
+
+---------------------------------------------------------------------------
+-- 画面のわく
+---------------------------------------------------------------------------
+local gui = new("ScreenGui", {
+	Name = "EikenGui",
+	ResetOnSpawn = false,
+	IgnoreGuiInset = true,
+	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+}, player:WaitForChild("PlayerGui"))
+-- 英語の問題文や選択肢が自動翻訳されると答えが変わってしまうので、この画面は自動翻訳しない
+gui.AutoLocalize = false
+gui.DescendantAdded:Connect(function(d)
+	if d:IsA("GuiBase2d") then
+		d.AutoLocalize = false
+	end
+end)
+
+local W, H = 960, 640
+local panel = new("Frame", {
+	Name = "Panel",
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.fromOffset(W, H),
+	BackgroundColor3 = C.bg,
+}, gui)
+corner(panel, 24)
+stroke(panel, Color3.fromRGB(255, 200, 120), 4)
+local panelScale = new("UIScale", {}, panel)
+
+local openButton = button(gui, {
+	Name = "OpenButton",
+	AnchorPoint = Vector2.new(0.5, 1),
+	Position = UDim2.new(0.5, 0, 1, -24),
+	Size = UDim2.fromOffset(300, 64),
+	BackgroundColor3 = Color3.fromRGB(255, 140, 60),
+	Text = "⚔️ バトルにいく！",
+	Visible = false,
+})
+local openScale = new("UIScale", {}, openButton)
+
+-- トースト（バッジ・ランクアップのお知らせ）
+local toastHolder = new("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 12),
+	Size = UDim2.fromOffset(520, 400),
+	BackgroundTransparency = 1,
+	ZIndex = 50,
+}, gui)
+new("UIListLayout", {
+	Padding = UDim.new(0, 8),
+	HorizontalAlignment = Enum.HorizontalAlignment.Center,
+	SortOrder = Enum.SortOrder.LayoutOrder,
+}, toastHolder)
+local toastScale = new("UIScale", {}, toastHolder)
+
+while not Workspace.CurrentCamera do
+	task.wait()
+end
+local function rescale()
+	local cam = Workspace.CurrentCamera
+	if not cam then
+		return
+	end
+	local vp = cam.ViewportSize
+	-- 上の Roblox メニュー（チャットボタンなど）に重ならないよう、その下の空きにおさめる
+	local topInset = 0
+	local ok, inset = pcall(function()
+		return GuiService:GetGuiInset()
+	end)
+	if ok and inset then
+		topInset = inset.Y
+	end
+	local s = math.min(vp.X / (W + 40), (vp.Y - topInset) / (H + 24), 1.4)
+	panelScale.Scale = s
+	panel.Position = UDim2.new(0.5, 0, 0.5, topInset / 2)
+	openScale.Scale = math.max(s, 0.6)
+	toastScale.Scale = math.max(s, 0.6)
+end
+rescale()
+Workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(rescale)
+
+-- 画面をひらいている間は Roblox のチャット欄をかくす
+-- （スマホでは左上のチャット欄が「たんご」ボタンに重なり、タップがチャットに取られるため）
+local function setChatVisible(visible)
+	pcall(function()
+		local win = TextChatService:FindFirstChildOfClass("ChatWindowConfiguration")
+		if win then
+			win.Enabled = visible
+		end
+		local bar = TextChatService:FindFirstChildOfClass("ChatInputBarConfiguration")
+		if bar then
+			bar.Enabled = visible
+		end
+	end)
+end
+
+local function setPanelOpen(open)
+	panel.Visible = open
+	openButton.Visible = not open
+	setChatVisible(not open)
+end
+
+local function toast(icon, title, sub, color)
+	local f = new("Frame", {
+		Size = UDim2.fromOffset(500, 78),
+		BackgroundColor3 = color or Color3.fromRGB(255, 245, 200),
+		ZIndex = 50,
+	}, toastHolder)
+	corner(f, 16)
+	stroke(f, C.yellow, 3)
+	label(f, { Text = icon, Size = UDim2.fromOffset(64, 64), Position = UDim2.fromOffset(8, 7), ZIndex = 51 })
+	textSize(label(f, {
+		Text = title, Size = UDim2.fromOffset(410, 40), Position = UDim2.fromOffset(80, 4),
+		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 51,
+	}), 30)
+	textSize(label(f, {
+		Text = sub or "", Size = UDim2.fromOffset(410, 28), Position = UDim2.fromOffset(80, 44),
+		TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.sub, ZIndex = 51,
+	}), 22)
+	local sc = new("UIScale", { Scale = 0.3 }, f)
+	tween(sc, 0.35, { Scale = 1 }, Enum.EasingStyle.Back)
+	task.delay(3.5, function()
+		tween(sc, 0.25, { Scale = 0 })
+		task.wait(0.3)
+		f:Destroy()
+	end)
+end
+ttsNotify = function(reason)
+	local busy = reason == "RateLimit" or string.find(reason, "Quota") or string.find(reason, "Limit") or string.find(reason, "Throttl")
+	local title = busy and "よみあげ、ちょっと おやすみ中" or "よみあげが ながれません"
+	local sub = busy and "1ぷん まってから 🔊 を おしてね" or ("りゆう：" .. reason)
+	toast("🔇", title, sub, Color3.fromRGB(255, 230, 230))
+end
+
+-- 紙ふぶき
+local function confetti(count)
+	local colors = { C.red, C.yellow, C.green, C.blue, Color3.fromRGB(200, 120, 255), Color3.fromRGB(255, 140, 200) }
+	for _ = 1, count or 40 do
+		local p = new("Frame", {
+			Size = UDim2.fromOffset(math.random(8, 16), math.random(8, 16)),
+			Position = UDim2.fromScale(math.random(), -0.05),
+			BackgroundColor3 = colors[math.random(#colors)],
+			Rotation = math.random(0, 360),
+			BorderSizePixel = 0,
+			ZIndex = 60,
+		}, gui)
+		local t = math.random(15, 30) / 10
+		tween(p, t, {
+			Position = UDim2.fromScale(p.Position.X.Scale + (math.random() - 0.5) * 0.3, 1.05),
+			Rotation = p.Rotation + math.random(-360, 360),
+		}, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		task.delay(t, function()
+			p:Destroy()
+		end)
+	end
+end
+
+---------------------------------------------------------------------------
+-- プロフィール
+---------------------------------------------------------------------------
+local profile = nil
+local refreshHome -- 後で定義
+
+local function setProfile(p)
+	if p then
+		profile = p
+		if refreshHome then
+			refreshHome()
+		end
+	end
+end
+
+local function announce(res)
+	if not res then
+		return
+	end
+	if res.chest then
+		sfxFanfare()
+		confetti(30)
+		toast("🎁", "たからばこ ゲット！", "きょうの もくひょう たっせい！ +" .. Data.COINS_DAILY_CHEST .. " コイン")
+	end
+	if res.rankUp then
+		sfxFanfare()
+		confetti(50)
+		toast("🏅", "ランクアップ！", "「" .. res.rankUp .. "」に なった！", Color3.fromRGB(220, 240, 255))
+	end
+	for _, id in ipairs(res.newBadges or {}) do
+		local b = Data.BADGE_BY_ID[id]
+		if b then
+			toast(b.icon, "バッジ ゲット！ " .. b.name, b.desc)
+		end
+	end
+end
+
+---------------------------------------------------------------------------
+-- 画面（スクリーン）
+---------------------------------------------------------------------------
+local screens = {}
+local function makeScreen(name)
+	local f = new("Frame", {
+		Name = name,
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Visible = false,
+	}, panel)
+	screens[name] = f
+	return f
+end
+local function show(name)
+	for n, f in pairs(screens) do
+		f.Visible = (n == name)
+	end
+end
+
+local startBattle -- 後で定義
+
+---------------------------------------------------------------------------
+-- ホーム
+---------------------------------------------------------------------------
+local home = makeScreen("Home")
+textSize(label(home, {
+	Text = "⚔️ えいけん5級 モンスターアイランド",
+	Size = UDim2.fromOffset(640, 50), Position = UDim2.fromOffset(28, 14),
+	TextXAlignment = Enum.TextXAlignment.Left, Font = FONT_BLACK,
+}), 36)
+local coinLabel = textSize(label(home, {
+	Text = "💰 0", Size = UDim2.fromOffset(170, 44), Position = UDim2.fromOffset(700, 18),
+	TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = Color3.fromRGB(210, 150, 0),
+}), 34)
+-- とじるボタン（「✕」の文字はフォントにないので、白い棒2本で ✕ をかく）
+local closeBtn = button(home, {
+	Text = "", Size = UDim2.fromOffset(52, 52), Position = UDim2.fromOffset(892, 14),
+	BackgroundColor3 = C.sub,
+}, function()
+	setPanelOpen(false)
+end)
+for _, rot in ipairs({ 45, -45 }) do
+	local bar = new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(30, 6),
+		Rotation = rot,
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BorderSizePixel = 0,
+	}, closeBtn)
+	corner(bar, 3)
+end
+
+local function progressBar(parent, pos, size, color)
+	local bg = new("Frame", { Position = pos, Size = size, BackgroundColor3 = C.gray }, parent)
+	corner(bg, 10)
+	local fill = new("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = color }, bg)
+	corner(fill, 10)
+	return fill
+end
+
+-- ランク
+local rankLabel = textSize(label(home, {
+	Text = "", Size = UDim2.fromOffset(440, 30), Position = UDim2.fromOffset(28, 72),
+	TextXAlignment = Enum.TextXAlignment.Left,
+}), 24)
+local rankFill = progressBar(home, UDim2.fromOffset(28, 106), UDim2.fromOffset(430, 16), C.blue)
+-- 1日のもくひょう
+local dailyLabel = textSize(label(home, {
+	Text = "", Size = UDim2.fromOffset(440, 30), Position = UDim2.fromOffset(490, 72),
+	TextXAlignment = Enum.TextXAlignment.Left,
+}), 24)
+local dailyFill = progressBar(home, UDim2.fromOffset(490, 106), UDim2.fromOffset(440, 16), C.green)
+
+-- モンスターカード
+local cardRefs = {}
+for i, mode in ipairs(Data.MODES) do
+	local m = Data.MONSTERS[mode.key]
+	local col, row = (i - 1) % 3, math.floor((i - 1) / 3)
+	local card = new("TextButton", {
+		Text = "",
+		AutoButtonColor = true,
+		Position = UDim2.fromOffset(28 + col * 305, 140 + row * 195),
+		Size = UDim2.fromOffset(290, 180),
+		BackgroundColor3 = mode.color,
+	}, home)
+	corner(card, 20)
+	stroke(card, Color3.new(1, 1, 1), 3)
+	setMonsterArt(label(card, { Text = m.icon, Size = UDim2.fromOffset(90, 90), Position = UDim2.fromOffset(12, 14) }), m, "happy")
+	textSize(label(card, {
+		Text = mode.icon .. " " .. mode.name, Size = UDim2.fromOffset(180, 40), Position = UDim2.fromOffset(104, 14),
+		TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.new(1, 1, 1), Font = FONT_BLACK,
+	}), 30)
+	textSize(label(card, {
+		Text = "VS " .. m.name, Size = UDim2.fromOffset(180, 26), Position = UDim2.fromOffset(104, 56),
+		TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.new(1, 1, 1),
+	}), 20)
+	local stars = textSize(label(card, {
+		Text = "☆☆☆", Size = UDim2.fromOffset(180, 34), Position = UDim2.fromOffset(104, 84),
+		TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromRGB(255, 250, 180),
+	}), 30)
+	local desc = textSize(label(card, {
+		Text = mode.desc, Size = UDim2.fromOffset(266, 40), Position = UDim2.fromOffset(12, 128),
+		TextColor3 = Color3.new(1, 1, 1),
+	}), 22)
+	card.Activated:Connect(function()
+		startBattle(mode.key)
+	end)
+	cardRefs[mode.key] = { card = card, stars = stars, desc = desc }
+end
+
+button(home, {
+	Text = "🛒 ペットショップ", Size = UDim2.fromOffset(280, 64), Position = UDim2.fromOffset(28, 548),
+	BackgroundColor3 = Color3.fromRGB(255, 150, 70),
+}, function()
+	show("Shop")
+	refreshHome()
+end)
+button(home, {
+	Text = "🏅 バッジ", Size = UDim2.fromOffset(280, 64), Position = UDim2.fromOffset(340, 548),
+	BackgroundColor3 = Color3.fromRGB(240, 180, 40),
+}, function()
+	show("Badges")
+	refreshHome()
+end)
+local ttsToggle = button(home, {
+	Text = "🔊 よみあげ ON", Size = UDim2.fromOffset(280, 64), Position = UDim2.fromOffset(652, 548),
+	BackgroundColor3 = Color3.fromRGB(110, 190, 160),
+})
+ttsToggle.Activated:Connect(function()
+	ttsEnabled = not ttsEnabled
+	ttsToggle.Text = ttsEnabled and "🔊 よみあげ ON" or "🔇 よみあげ OFF"
+	refreshSpeakButtons()
+	if ttsEnabled then
+		speak("Hello! Let's study English!")
+	end
+end)
+
+---------------------------------------------------------------------------
+-- ペットショップ
+---------------------------------------------------------------------------
+local shop = makeScreen("Shop")
+textSize(label(shop, {
+	Text = "🛒 ペットショップ", Size = UDim2.fromOffset(500, 50), Position = UDim2.fromOffset(28, 14),
+	TextXAlignment = Enum.TextXAlignment.Left, Font = FONT_BLACK,
+}), 36)
+local shopCoin = textSize(label(shop, {
+	Text = "💰 0", Size = UDim2.fromOffset(200, 44), Position = UDim2.fromOffset(560, 18),
+	TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = Color3.fromRGB(210, 150, 0),
+}), 34)
+button(shop, {
+	Text = "◀ もどる", Size = UDim2.fromOffset(150, 52), Position = UDim2.fromOffset(790, 14), BackgroundColor3 = C.sub,
+}, function()
+	show("Home")
+end)
+textSize(label(shop, {
+	Text = "もんだいに せいかいして コインを ためよう！ かったペットは いっしょに ついてくるよ",
+	Size = UDim2.fromOffset(900, 30), Position = UDim2.fromOffset(28, 70), TextColor3 = C.sub,
+	TextXAlignment = Enum.TextXAlignment.Left,
+}), 22)
+
+local petRefs = {}
+for i, pet in ipairs(Data.PETS) do
+	local col, row = (i - 1) % 4, math.floor((i - 1) / 4)
+	local card = new("Frame", {
+		Position = UDim2.fromOffset(28 + col * 228, 112 + row * 260),
+		Size = UDim2.fromOffset(214, 246),
+		BackgroundColor3 = C.panel,
+	}, shop)
+	corner(card, 18)
+	local cs = stroke(card, C.gray, 3)
+	label(card, { Text = pet.icon, Size = UDim2.fromOffset(110, 110), Position = UDim2.fromOffset(52, 10) })
+	textSize(label(card, { Text = pet.name, Size = UDim2.fromOffset(194, 34), Position = UDim2.fromOffset(10, 122) }), 28)
+	textSize(label(card, {
+		Text = "💰 " .. pet.price, Size = UDim2.fromOffset(194, 28), Position = UDim2.fromOffset(10, 156),
+		TextColor3 = Color3.fromRGB(200, 140, 0),
+	}), 24)
+	local btn = button(card, {
+		Text = "かう", Size = UDim2.fromOffset(180, 46), Position = UDim2.fromOffset(17, 190),
+		BackgroundColor3 = C.green,
+	})
+	btn.Activated:Connect(function()
+		if not profile then
+			return
+		end
+		if profile.pets[pet.id] then
+			local target = if profile.equipped == pet.id then nil else pet.id
+			local ok, p = pcall(function()
+				return Remotes.EquipPet:InvokeServer(target)
+			end)
+			if ok then
+				setProfile(p)
+			end
+		else
+			local ok, res = pcall(function()
+				return Remotes.BuyPet:InvokeServer(pet.id)
+			end)
+			if ok and res then
+				if res.ok then
+					sfxFanfare()
+					confetti(40)
+					toast(pet.icon, pet.name .. " が なかまに なった！", "いっしょに べんきょうしよう！")
+					setProfile(res.profile)
+					announce(res)
+				else
+					sfxWrong()
+					toast("💦", "まだ かえないよ", res.msg, Color3.fromRGB(255, 230, 230))
+				end
+			end
+		end
+	end)
+	petRefs[pet.id] = { btn = btn, stroke = cs }
+end
+
+---------------------------------------------------------------------------
+-- バッジ
+---------------------------------------------------------------------------
+local badgesScreen = makeScreen("Badges")
+local badgeTitle = textSize(label(badgesScreen, {
+	Text = "🏅 バッジ", Size = UDim2.fromOffset(600, 50), Position = UDim2.fromOffset(28, 14),
+	TextXAlignment = Enum.TextXAlignment.Left, Font = FONT_BLACK,
+}), 36)
+button(badgesScreen, {
+	Text = "◀ もどる", Size = UDim2.fromOffset(150, 52), Position = UDim2.fromOffset(790, 14), BackgroundColor3 = C.sub,
+}, function()
+	show("Home")
+end)
+local badgeRefs = {}
+for i, b in ipairs(Data.BADGES) do
+	local col, row = (i - 1) % 5, math.floor((i - 1) / 5)
+	local card = new("Frame", {
+		Position = UDim2.fromOffset(28 + col * 182, 84 + row * 182),
+		Size = UDim2.fromOffset(170, 170),
+		BackgroundColor3 = C.panel,
+	}, badgesScreen)
+	corner(card, 18)
+	local cs = stroke(card, C.gray, 3)
+	local icon = label(card, { Text = b.icon, Size = UDim2.fromOffset(80, 80), Position = UDim2.fromOffset(45, 8) })
+	local name = textSize(label(card, { Text = b.name, Size = UDim2.fromOffset(156, 30), Position = UDim2.fromOffset(7, 92) }), 22)
+	textSize(label(card, {
+		Text = b.desc, Size = UDim2.fromOffset(156, 40), Position = UDim2.fromOffset(7, 124), TextColor3 = C.sub,
+	}), 16)
+	badgeRefs[b.id] = { icon = icon, name = name, stroke = cs, card = card }
+end
+
+refreshHome = function()
+	if not profile then
+		return
+	end
+	coinLabel.Text = "💰 " .. profile.coins
+	shopCoin.Text = "💰 " .. profile.coins
+
+	if profile.nextRankAt then
+		local left = profile.nextRankAt - profile.totalCorrect
+		rankLabel.Text = "🏅 " .. profile.rankName .. "　つぎの「" .. profile.nextRankName .. "」まで あと " .. left .. "問"
+		rankFill.Size = UDim2.fromScale(math.clamp((profile.totalCorrect - profile.rankAt) / (profile.nextRankAt - profile.rankAt), 0, 1), 1)
+	else
+		rankLabel.Text = "🏅 " .. profile.rankName .. "　（さいこうランク！）"
+		rankFill.Size = UDim2.fromScale(1, 1)
+	end
+	local dc = math.min(profile.dailyCount, profile.dailyGoal)
+	dailyLabel.Text = (profile.dailyChest and "🎉" or "🎁") .. " きょうの もくひょう " .. dc .. " / " .. profile.dailyGoal .. "問"
+		.. (profile.dailyChest and "　たっせい！" or "")
+	dailyFill.Size = UDim2.fromScale(dc / profile.dailyGoal, 1)
+
+	for key, ref in pairs(cardRefs) do
+		local s = profile.stars[key] or 0
+		ref.stars.Text = string.rep("★", s) .. string.rep("☆", 3 - s)
+	end
+	local weakCount = #profile.weakIds
+	cardRefs.nigate.desc.Text = weakCount > 0 and ("にがて問題 " .. weakCount .. "問 に リベンジ") or "にがて問題は まだ ないよ"
+	cardRefs.nigate.card.BackgroundTransparency = weakCount > 0 and 0 or 0.5
+
+	for _, pet in ipairs(Data.PETS) do
+		local ref = petRefs[pet.id]
+		if profile.pets[pet.id] then
+			local equipped = profile.equipped == pet.id
+			ref.btn.Text = equipped and "つれている ✓" or "つれていく"
+			ref.btn.BackgroundColor3 = equipped and C.blue or Color3.fromRGB(140, 170, 220)
+			ref.stroke.Color = equipped and C.blue or C.gray
+		else
+			local canBuy = profile.coins >= pet.price
+			ref.btn.Text = canBuy and "かう" or "コインが たりない"
+			ref.btn.BackgroundColor3 = canBuy and C.green or C.gray
+			ref.stroke.Color = C.gray
+		end
+	end
+
+	local got = 0
+	for _, b in ipairs(Data.BADGES) do
+		local ref = badgeRefs[b.id]
+		local has = profile.badges[b.id] == true
+		if has then
+			got += 1
+		end
+		ref.icon.Text = has and b.icon or "🔒"
+		ref.name.TextColor3 = has and C.ink or C.sub
+		ref.stroke.Color = has and C.yellow or C.gray
+		ref.card.BackgroundColor3 = has and Color3.fromRGB(255, 250, 225) or Color3.fromRGB(240, 240, 245)
+	end
+	badgeTitle.Text = "🏅 バッジ　" .. got .. " / " .. #Data.BADGES
+end
+
+---------------------------------------------------------------------------
+-- バトル画面
+---------------------------------------------------------------------------
+local battle = makeScreen("Battle")
+local progressLabel = textSize(label(battle, {
+	Text = "", Size = UDim2.fromOffset(300, 34), Position = UDim2.fromOffset(28, 14),
+	TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.sub,
+}), 26)
+local quitButton = button(battle, {
+	Text = "🏃 にげる", Size = UDim2.fromOffset(150, 46), Position = UDim2.fromOffset(790, 12), BackgroundColor3 = C.sub,
+})
+
+local monsterIcon = label(battle, { Text = "", Size = UDim2.fromOffset(130, 130), Position = UDim2.fromOffset(40, 50) })
+local monsterIconScale = new("UIScale", {}, monsterIcon)
+local monsterName = textSize(label(battle, {
+	Text = "", Size = UDim2.fromOffset(460, 36), Position = UDim2.fromOffset(190, 62),
+	TextXAlignment = Enum.TextXAlignment.Left, Font = FONT_BLACK,
+}), 30)
+local hpBg = new("Frame", { Position = UDim2.fromOffset(190, 106), Size = UDim2.fromOffset(460, 30), BackgroundColor3 = C.gray }, battle)
+corner(hpBg, 12)
+local hpFill = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.red }, hpBg)
+corner(hpFill, 12)
+local hpText = textSize(label(hpBg, { Text = "", Size = UDim2.fromScale(1, 1), TextColor3 = Color3.new(1, 1, 1), ZIndex = 3 }), 22)
+local damageLabel = textSize(label(battle, {
+	Text = "", Size = UDim2.fromOffset(200, 50), Position = UDim2.fromOffset(5, 40),
+	TextColor3 = C.red, Font = FONT_BLACK, TextStrokeTransparency = 0, TextStrokeColor3 = Color3.new(1, 1, 1),
+	Visible = false, ZIndex = 5,
+}), 40)
+local comboLabel = textSize(label(battle, {
+	Text = "", Size = UDim2.fromOffset(260, 60), Position = UDim2.fromOffset(680, 80),
+	TextColor3 = Color3.fromRGB(255, 120, 30), Font = FONT_BLACK,
+}), 40)
+local comboScale = new("UIScale", {}, comboLabel)
+local battleCoin = textSize(label(battle, {
+	Text = "", Size = UDim2.fromOffset(260, 30), Position = UDim2.fromOffset(680, 146),
+	TextColor3 = Color3.fromRGB(210, 150, 0),
+}), 24)
+
+local subLabel = textSize(label(battle, {
+	Text = "", Size = UDim2.fromOffset(820, 30), Position = UDim2.fromOffset(40, 196),
+	TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.sub,
+}), 24)
+local promptBox = new("Frame", {
+	Position = UDim2.fromOffset(28, 230), Size = UDim2.fromOffset(904, 116), BackgroundColor3 = C.panel,
+}, battle)
+corner(promptBox, 18)
+stroke(promptBox, C.gray, 2)
+local promptLabel = textSize(label(promptBox, {
+	Text = "", Size = UDim2.fromOffset(800, 100), Position = UDim2.fromOffset(18, 8),
+	TextXAlignment = Enum.TextXAlignment.Left, Font = FONT_BLACK,
+}), 44)
+local speakButton = button(promptBox, {
+	Text = "🔊", Size = UDim2.fromOffset(64, 64), Position = UDim2.fromOffset(826, 26),
+	BackgroundColor3 = Color3.fromRGB(110, 190, 160),
+})
+table.insert(speakButtons, speakButton)
+
+-- 4たく
+local choiceButtons = {}
+for i = 1, 4 do
+	local col, row = (i - 1) % 2, math.floor((i - 1) / 2)
+	local b = button(battle, {
+		Position = UDim2.fromOffset(28 + col * 460, 362 + row * 116),
+		Size = UDim2.fromOffset(444, 104),
+		BackgroundColor3 = C.choice,
+		TextColor3 = C.ink,
+		Text = "",
+	})
+	stroke(b, Color3.fromRGB(170, 200, 250), 3)
+	textSize(b, 38)
+	choiceButtons[i] = b
+end
+
+-- ならべかえ
+local orderFrame = new("Frame", {
+	Position = UDim2.fromOffset(28, 352), Size = UDim2.fromOffset(904, 280), BackgroundTransparency = 1, Visible = false,
+}, battle)
+local function flowArea(parent, y, h, color)
+	local f = new("Frame", {
+		Position = UDim2.fromOffset(0, y), Size = UDim2.fromOffset(904, h), BackgroundColor3 = color,
+	}, parent)
+	corner(f, 16)
+	new("UIPadding", {
+		PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10),
+		PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8),
+	}, f)
+	local layout = new("UIListLayout", {
+		FillDirection = Enum.FillDirection.Horizontal,
+		Padding = UDim.new(0, 8),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		VerticalAlignment = Enum.VerticalAlignment.Top,
+	}, f)
+	pcall(function()
+		layout.Wraps = true
+	end)
+	return f
+end
+local answerArea = flowArea(orderFrame, 0, 112, Color3.fromRGB(255, 245, 210))
+local answerHint = textSize(label(answerArea, {
+	Text = "↓ 下のことばを タップして ここに ならべよう", Size = UDim2.fromOffset(600, 40), TextColor3 = C.sub, LayoutOrder = 999,
+}), 24)
+local tileArea = flowArea(orderFrame, 118, 112, Color3.fromRGB(235, 243, 255))
+local resetOrder = button(orderFrame, {
+	Text = "↺ やりなおし", Size = UDim2.fromOffset(220, 44), Position = UDim2.fromOffset(0, 236), BackgroundColor3 = C.sub,
+})
+local checkOrder = button(orderFrame, {
+	Text = "こたえあわせ ✔", Size = UDim2.fromOffset(300, 44), Position = UDim2.fromOffset(604, 236), BackgroundColor3 = C.green,
+})
+
+-- こたえあわせの結果
+local feedback = new("Frame", {
+	Position = UDim2.fromOffset(28, 356), Size = UDim2.fromOffset(904, 270), BackgroundColor3 = C.panel,
+	Visible = false, ZIndex = 10,
+}, battle)
+corner(feedback, 20)
+local feedbackStroke = stroke(feedback, C.green, 5)
+local fbMark = textSize(label(feedback, {
+	Text = "", Size = UDim2.fromOffset(600, 60), Position = UDim2.fromOffset(24, 12),
+	TextXAlignment = Enum.TextXAlignment.Left, Font = FONT_BLACK, ZIndex = 11,
+}), 48)
+local fbAnswer = textSize(label(feedback, {
+	Text = "", Size = UDim2.fromOffset(856, 50), Position = UDim2.fromOffset(24, 76),
+	TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 11,
+}), 34)
+local fbHint = textSize(label(feedback, {
+	Text = "", Size = UDim2.fromOffset(856, 70), Position = UDim2.fromOffset(24, 128),
+	TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = C.sub, ZIndex = 11,
+}), 26)
+local fbSpeak = button(feedback, {
+	Text = "🔊 きく", Size = UDim2.fromOffset(170, 54), Position = UDim2.fromOffset(24, 204),
+	BackgroundColor3 = Color3.fromRGB(110, 190, 160), ZIndex = 11,
+})
+table.insert(speakButtons, fbSpeak)
+local fbNext = button(feedback, {
+	Text = "つぎへ ▶", Size = UDim2.fromOffset(280, 58), Position = UDim2.fromOffset(600, 200),
+	BackgroundColor3 = C.blue, ZIndex = 11,
+})
+
+---------------------------------------------------------------------------
+-- けっか画面
+---------------------------------------------------------------------------
+local result = makeScreen("Result")
+local resTitle = textSize(label(result, {
+	Text = "", Size = UDim2.fromOffset(900, 70), Position = UDim2.fromOffset(30, 24), Font = FONT_BLACK,
+}), 56)
+local resMonster = label(result, { Text = "", Size = UDim2.fromOffset(140, 140), Position = UDim2.fromOffset(410, 100) })
+local resStars = textSize(label(result, {
+	Text = "", Size = UDim2.fromOffset(600, 70), Position = UDim2.fromOffset(180, 246), TextColor3 = C.yellow,
+	TextStrokeTransparency = 0.6, Font = FONT_BLACK,
+}), 64)
+local resScore = textSize(label(result, {
+	Text = "", Size = UDim2.fromOffset(900, 44), Position = UDim2.fromOffset(30, 320),
+}), 36)
+local resCoins = textSize(label(result, {
+	Text = "", Size = UDim2.fromOffset(900, 40), Position = UDim2.fromOffset(30, 368), TextColor3 = Color3.fromRGB(210, 150, 0),
+}), 32)
+local resMsg = textSize(label(result, {
+	Text = "", Size = UDim2.fromOffset(900, 70), Position = UDim2.fromOffset(30, 412), TextColor3 = C.sub,
+}), 26)
+local resAgain = button(result, {
+	Text = "🔁 もういちど", Size = UDim2.fromOffset(320, 72), Position = UDim2.fromOffset(140, 520), BackgroundColor3 = C.green,
+})
+button(result, {
+	Text = "🏠 ホームへ", Size = UDim2.fromOffset(320, 72), Position = UDim2.fromOffset(500, 520), BackgroundColor3 = C.blue,
+}, function()
+	show("Home")
+	refreshHome()
+end)
+
+---------------------------------------------------------------------------
+-- バトルの進行
+---------------------------------------------------------------------------
+local B = nil -- いまのバトルの状態
+
+local function setHp(animated)
+	local ratio = math.clamp(B.hp / B.maxHp, 0, 1)
+	hpText.Text = "HP " .. math.max(B.hp, 0) .. " / " .. B.maxHp
+	if animated then
+		tween(hpFill, 0.4, { Size = UDim2.fromScale(ratio, 1) })
+	else
+		hpFill.Size = UDim2.fromScale(ratio, 1)
+	end
+	hpFill.BackgroundColor3 = ratio > 0.5 and C.green or (ratio > 0.2 and C.yellow or C.red)
+end
+
+local function popDamage(text, color)
+	damageLabel.Text = text
+	damageLabel.TextColor3 = color
+	damageLabel.Position = UDim2.fromOffset(5, 60)
+	damageLabel.Visible = true
+	damageLabel.TextTransparency = 0
+	tween(damageLabel, 0.8, { Position = UDim2.fromOffset(5, 10), TextTransparency = 1 })
+	task.delay(0.8, function()
+		damageLabel.Visible = false
+	end)
+end
+
+local function shake(guiObject, base, amount)
+	task.spawn(function()
+		for i = 1, 6 do
+			local dx = (i % 2 == 0 and 1 or -1) * amount
+			guiObject.Position = base + UDim2.fromOffset(dx, 0)
+			task.wait(0.04)
+		end
+		guiObject.Position = base
+	end)
+end
+
+local function monsterHit(crit)
+	tween(monsterIconScale, 0.08, { Scale = 0.8 })
+	task.delay(0.1, function()
+		tween(monsterIconScale, 0.25, { Scale = 1 }, Enum.EasingStyle.Back)
+	end)
+	shake(monsterIcon, UDim2.fromOffset(40, 50), 10)
+	if B and B.monster and hasArt(B.monster) and not B.defeated then
+		setMonsterArt(monsterIcon, B.monster, "hit")
+		task.delay(0.45, function()
+			if B and B.monster and not B.defeated then
+				setMonsterArt(monsterIcon, B.monster, "happy")
+			end
+		end)
+	end
+	popDamage(crit and ("クリティカル! -10") or "-10", crit and Color3.fromRGB(255, 120, 30) or C.red)
+end
+
+local function monsterAttack()
+	tween(monsterIconScale, 0.12, { Scale = 1.35 })
+	task.delay(0.15, function()
+		tween(monsterIconScale, 0.2, { Scale = 1 })
+	end)
+	shake(panel, UDim2.fromScale(0.5, 0.5), 8)
+	popDamage("ミス！", C.sub)
+end
+
+local function updateCombo()
+	if B.streak >= 2 then
+		comboLabel.Text = "🔥 " .. B.streak .. " コンボ！"
+		comboScale.Scale = 1.4
+		tween(comboScale, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
+	else
+		comboLabel.Text = ""
+	end
+	battleCoin.Text = "💰 +" .. B.earned
+end
+
+local showQuestion -- 前方宣言
+
+local function submit(given, chosenButton)
+	if B.answered then
+		return
+	end
+	B.answered = true
+	for _, b in ipairs(choiceButtons) do
+		b.AutoButtonColor = false
+	end
+	local q = B.current
+
+	local ok, res = pcall(function()
+		return Remotes.SubmitAnswer:InvokeServer(q.id, given)
+	end)
+	local correct
+	if ok and res then
+		correct = res.correct
+		B.streak = res.streak
+		B.earned += res.gained
+		setProfile(res.profile)
+	else
+		-- サーバーにつながらないときは手元で答え合わせ（コインはなし）
+		correct = (given == q.answer)
+		B.streak = correct and B.streak + 1 or 0
+	end
+
+	-- 選択肢の色
+	if q.kind == "choice" then
+		for _, b in ipairs(choiceButtons) do
+			if b.Text == q.answer then
+				b.BackgroundColor3 = C.green
+				b.TextColor3 = Color3.new(1, 1, 1)
+			elseif b == chosenButton then
+				b.BackgroundColor3 = C.red
+				b.TextColor3 = Color3.new(1, 1, 1)
+			end
+		end
+	end
+
+	if correct then
+		B.correct += 1
+		B.hp -= 10
+		sfxCorrect()
+		monsterHit(B.streak >= 3)
+		setHp(true)
+		if B.hp <= 0 and not B.defeated then
+			B.defeated = true
+			setMonsterArt(monsterIcon, B.monster, "dizzy")
+			sfxFanfare()
+			confetti(25)
+			toast("⚔️", B.monster.name .. " を たおした！", "のこりの問題で ★を ふやそう！")
+		end
+	else
+		sfxWrong()
+		monsterAttack()
+	end
+	updateCombo()
+
+	local thisBattle = B
+	task.delay(0.35, function()
+		if B ~= thisBattle then
+			return
+		end
+		feedback.Visible = true
+		feedbackStroke.Color = correct and C.green or C.red
+		fbMark.Text = correct and "⭕ せいかい！" or "❌ ざんねん…"
+		fbMark.TextColor3 = correct and C.green or C.red
+		if q.kind == "order" then
+			fbAnswer.Text = q.speakAfter
+		else
+			fbAnswer.Text = "こたえ： " .. q.answer
+		end
+		fbHint.Text = "💡 " .. (q.hint or "")
+		fbNext.Text = (B.index >= #B.ids) and "けっかを見る ▶" or "つぎへ ▶"
+		if correct then
+			speak(q.speakAfter)
+		end
+	end)
+	if ok and res then
+		announce(res)
+	end
+end
+
+-- ならべかえ用
+local orderState = nil
+
+local function clearChildren(frame, keep)
+	for _, c in ipairs(frame:GetChildren()) do
+		if c:IsA("GuiObject") and c ~= keep then
+			c:Destroy()
+		end
+	end
+end
+
+local function makeTile(parent, text, order, color)
+	local t = new("TextButton", {
+		Text = text,
+		Font = FONT_BLACK,
+		TextSize = 26,
+		TextColor3 = C.ink,
+		AutoButtonColor = true,
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.fromOffset(0, 44),
+		BackgroundColor3 = color,
+		LayoutOrder = order,
+	}, parent)
+	corner(t, 12)
+	stroke(t, Color3.fromRGB(180, 180, 200), 2)
+	new("UIPadding", { PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 16) }, t)
+	return t
+end
+
+local function renderOrder()
+	clearChildren(answerArea, answerHint)
+	clearChildren(tileArea)
+	answerHint.Visible = #orderState.picked == 0
+	for pos, tileIndex in ipairs(orderState.picked) do
+		local t = makeTile(answerArea, orderState.tiles[tileIndex], pos, Color3.fromRGB(255, 225, 140))
+		t.Activated:Connect(function()
+			if B.answered then
+				return
+			end
+			table.remove(orderState.picked, pos)
+			orderState.used[tileIndex] = nil
+			renderOrder()
+		end)
+	end
+	for i, word in ipairs(orderState.tiles) do
+		if not orderState.used[i] then
+			local t = makeTile(tileArea, word, i, Color3.new(1, 1, 1))
+			t.Activated:Connect(function()
+				if B.answered then
+					return
+				end
+				table.insert(orderState.picked, i)
+				orderState.used[i] = true
+				sfx(1.8, 0.3)
+				renderOrder()
+			end)
+		end
+	end
+	checkOrder.Active = #orderState.picked == #orderState.tiles
+	checkOrder.AutoButtonColor = checkOrder.Active
+	checkOrder.BackgroundColor3 = checkOrder.Active and C.green or C.gray
+end
+
+resetOrder.Activated:Connect(function()
+	if orderState and not B.answered then
+		orderState.picked, orderState.used = {}, {}
+		renderOrder()
+	end
+end)
+checkOrder.Activated:Connect(function()
+	if not orderState or B.answered or #orderState.picked ~= #orderState.tiles then
+		return
+	end
+	local words = {}
+	for _, i in ipairs(orderState.picked) do
+		table.insert(words, orderState.tiles[i])
+	end
+	submit(table.concat(words, " "))
+end)
+
+for _, b in ipairs(choiceButtons) do
+	b.Activated:Connect(function()
+		if B and not B.answered and B.current and B.current.kind == "choice" then
+			submit(b.Text, b)
+		end
+	end)
+end
+
+speakButton.Activated:Connect(function()
+	if B and B.current then
+		speak(B.current.speakBefore or (B.answered and B.current.speakAfter) or nil, true)
+	end
+end)
+fbSpeak.Activated:Connect(function()
+	if B and B.current then
+		speak(B.current.speakAfter, true)
+	end
+end)
+
+local function finishBattle()
+	local ok, res = pcall(function()
+		return Remotes.FinishSet:InvokeServer()
+	end)
+	local correct, total = B.correct, #B.ids
+	local stars, won, bonus = Data.starsFor(correct, total), B.defeated, 0
+	if ok and res then
+		correct, total, stars, won, bonus = res.correct, res.answered, res.stars, res.won, res.bonus
+		setProfile(res.profile)
+	end
+	show("Result")
+	setMonsterArt(resMonster, B.monster, won and "dizzy" or "happy")
+	if won then
+		resTitle.Text = "🎉 しょうり！ " .. B.monster.name .. " を たおした！"
+		resTitle.TextColor3 = C.green
+		sfxFanfare()
+		confetti(stars == 3 and 90 or 50)
+	else
+		resTitle.Text = "😢 " .. B.monster.name .. " に にげられた…"
+		resTitle.TextColor3 = C.red
+	end
+	resStars.Text = string.rep("★", stars) .. string.rep("☆", 3 - stars)
+	resScore.Text = total .. "問中 " .. correct .. "問 せいかい！"
+	resCoins.Text = "💰 +" .. (B.earned + bonus) .. " コイン ゲット" .. (bonus > 0 and ("（しょうりボーナス +" .. bonus .. "）") or "")
+	if stars == 3 then
+		resMsg.Text = "パーフェクト！ すごい！ きみは えいごの ヒーローだ！"
+	elseif won then
+		resMsg.Text = "やったね！ ぜんもん せいかいで ★3 をめざそう！"
+	else
+		resMsg.Text = "あと すこし！ 7わり せいかいで モンスターを たおせるよ。\nまちがえた問題は「にがて ふくしゅう」で リベンジできるよ"
+	end
+	if ok and res then
+		announce(res)
+	end
+	B = nil
+end
+
+showQuestion = function()
+	B.index += 1
+	if B.index > #B.ids then
+		finishBattle()
+		return
+	end
+	local q = Data.buildQuestion(B.ids[B.index])
+	if not q then
+		showQuestion()
+		return
+	end
+	B.current = q
+	B.answered = false
+	feedback.Visible = false
+	progressLabel.Text = "もんだい " .. B.index .. " / " .. #B.ids
+	subLabel.Text = q.sub
+	promptLabel.Text = q.prompt
+	speakButton.Visible = ttsEnabled and not ttsBroken and q.speakBefore ~= nil
+
+	if q.kind == "choice" then
+		orderFrame.Visible = false
+		for i, b in ipairs(choiceButtons) do
+			b.Visible = q.choices[i] ~= nil
+			b.Text = q.choices[i] or ""
+			b.BackgroundColor3 = C.choice
+			b.TextColor3 = C.ink
+			b.AutoButtonColor = true
+		end
+		if q.speakBefore then
+			speak(q.speakBefore)
+		end
+	else
+		for _, b in ipairs(choiceButtons) do
+			b.Visible = false
+		end
+		orderFrame.Visible = true
+		orderState = { tiles = q.tiles, picked = {}, used = {} }
+		renderOrder()
+	end
+end
+
+fbNext.Activated:Connect(function()
+	if B and B.answered then
+		showQuestion()
+	end
+end)
+
+quitButton.Activated:Connect(function()
+	if not B then
+		return
+	end
+	pcall(function()
+		Remotes.FinishSet:InvokeServer()
+	end)
+	B = nil
+	show("Home")
+	refreshHome()
+end)
+
+local WARN_COLOR = Color3.fromRGB(255, 225, 225)
+local starting = false
+local function startBattleInner(mode)
+	-- バトルを はじめられない ときは、かならず 理由を 画面に 出す
+	if not profile then
+		toast("⏳", "じゅんび ちゅう…", "データを よみこんでいるよ。 すこし まってから もういちど おしてね", WARN_COLOR)
+		return
+	end
+	local ids = Data.makeSet(mode, profile.weakIds)
+	if #ids == 0 then
+		toast("👻", "にがて問題は まだ ないよ", "ほかのモンスターと たたかって まちがえた問題が ここに たまるよ", Color3.fromRGB(235, 235, 255))
+		return
+	end
+	local ok, started = pcall(function()
+		return Remotes.StartSet:InvokeServer(mode)
+	end)
+	if not ok or not started then
+		warn("[Eiken] StartSet failed", ok, started)
+		toast("📡", "バトルを はじめられなかったよ", "つうしんが うまく いかなかったみたい。 もういちど おしてね", WARN_COLOR)
+		return
+	end
+	resAgain:SetAttribute("mode", mode) -- 「もういちど」用
+	local monster = Data.MONSTERS[mode]
+	local need = math.ceil(#ids * Data.WIN_RATE - 1e-9)
+	B = {
+		mode = mode,
+		ids = ids,
+		index = 0,
+		correct = 0,
+		streak = 0,
+		earned = 0,
+		monster = monster,
+		maxHp = need * 10,
+		hp = need * 10,
+		defeated = false,
+	}
+	setMonsterArt(monsterIcon, monster, "happy")
+	monsterName.Text = (hasArt(monster) and "" or (monster.icon .. " ")) .. monster.name .. " が あらわれた！"
+	monsterIconScale.Scale = 0.2
+	tween(monsterIconScale, 0.5, { Scale = 1 }, Enum.EasingStyle.Back)
+	setHp(false)
+	updateCombo()
+	show("Battle")
+	showQuestion()
+end
+startBattle = function(mode)
+	if starting then
+		return
+	end
+	starting = true
+	local ok, err = pcall(startBattleInner, mode)
+	starting = false
+	if not ok then
+		warn("[Eiken] startBattle error:", err)
+		show("Home")
+		toast("⚠️", "バトルを はじめられなかったよ", "もういちど おしてね。 なおらない ときは いちど ぬけて 入りなおしてね", WARN_COLOR)
+	end
+end
+
+resAgain.Activated:Connect(function()
+	local last = resAgain:GetAttribute("mode")
+	if last then
+		startBattle(last)
+	end
+end)
+
+---------------------------------------------------------------------------
+-- はじまり
+---------------------------------------------------------------------------
+openButton.Activated:Connect(function()
+	setPanelOpen(true)
+	refreshHome()
+end)
+
+show("Home")
+setPanelOpen(true)
+refreshSpeakButtons()
+
+task.spawn(function()
+	for _ = 1, 5 do
+		local ok, p = pcall(function()
+			return Remotes.GetProfile:InvokeServer()
+		end)
+		if ok and p then
+			setProfile(p)
+			if p.totalAnswered == 0 then
+				toast("👋", "ようこそ！ モンスターアイランドへ", "えいごの問題に せいかいして モンスターを たおそう！")
+			end
+			return
+		end
+		task.wait(2)
+	end
+	warn("[Eiken] プロフィールを読みこめませんでした")
+	toast("📡", "データを よみこめなかったよ", "いちど ゲームを ぬけて 入りなおしてね", WARN_COLOR)
+end)
+
+-- 島の モンスター像の 台に のると、その モンスターと バトル
+local lastPadAt = 0
+local function hookPad(pad)
+	local mode = pad:GetAttribute("Mode")
+	if not mode or not Data.MONSTERS[mode] then
+		return
+	end
+	pad.Touched:Connect(function(hit)
+		local char = player.Character
+		if not char or not hit:IsDescendantOf(char) then
+			return
+		end
+		if panel.Visible or os.clock() - lastPadAt < 3 then
+			return -- 画面を ひらいている間や、つづけて 何回も はんのう しないように
+		end
+		lastPadAt = os.clock()
+		setPanelOpen(true)
+		show("Home")
+		startBattle(mode)
+	end)
+end
+task.spawn(function()
+	local lobby = Workspace:WaitForChild("EikenLobby", 30)
+	if not lobby then
+		return
+	end
+	for _, d in ipairs(lobby:GetChildren()) do
+		hookPad(d)
+	end
+	lobby.ChildAdded:Connect(hookPad)
+end)
+]]></ProtectedString>
+        </Properties>
+    </Item>
+		</Item>
+	</Item>
+</roblox>

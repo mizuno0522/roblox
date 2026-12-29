@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>えいけん5級 家族で使うガイド</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday note from a parent's point of view: calm, short, exact
+   IDEA the game's island map: four stations along a path, each guarded by one of the game's monsters
+   PICTURE the route band with monsters: じゅんび → アンケート → 家族を招待 → 遊ぶ・直す
+   COLOUR sea-blue sky band, sand cards, sunshine orange accent, green for done; night = same sea at night
+   TYPE M PLUS Rounded 1c 800 headings, 500 text
+   LAYOUT title + conclusion, route band; below, two columns on laptop, one on phones */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1a2e);--ink:light-dark(#22223a,#eef3fb);--sub:light-dark(#5b5f78,#a9b6cc);--sky1:light-dark(#4fb0ff,#123a66);--sky2:light-dark(#bfe9ff,#0b2340);--sea:light-dark(#e6f4ff,#0f2742);--card:light-dark(#fffaee,#14304f);--edge:light-dark(#ffc977,#2f5b86);--accent:#ff7a2e;--ok:light-dark(#1f9d55,#5fd38c);--warn:light-dark(#b4361f,#ff9a7a);--code:light-dark(#1d2440,#081322)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;overflow-x:clip}
+a{color:inherit}
+h1,h2,h3{font-weight:800;line-height:1.2;letter-spacing:-.01em;text-wrap:balance;margin:0}
+h1{font-size:clamp(30px,3.8vw,44px)}
+h2{font-size:clamp(25px,3vw,34px);margin-bottom:12px}
+h3{font-size:19px;margin-bottom:6px}
+p{margin:0 0 12px}
+ul,ol{padding-left:1.3em;margin:0 0 12px}
+.band{padding-block:clamp(28px,4vw,60px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+.lead{color:var(--sub);max-width:66ch}
+.hero{background:linear-gradient(var(--sky1),var(--sky2))}
+.verdict{background:var(--card);border:4px solid var(--edge);border-radius:22px;padding:16px 20px;margin-top:18px;font-size:18px;max-width:900px}
+.verdict b{color:var(--accent)}
+.route{list-style:none;padding:0;margin:26px 0 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;position:relative}
+.route::before{content:"";position:absolute;left:8%;right:8%;top:74px;height:10px;border-radius:5px;background:repeating-linear-gradient(90deg,#fff 0 22px,transparent 22px 34px);opacity:.9}
+.st{position:relative}
+.mon{width:110px;height:110px;margin:0 auto;background:url(monsters.png) no-repeat;background-size:600% 100%;filter:drop-shadow(0 6px 4px rgba(20,40,80,.25))}
+.st .box{background:var(--card);border:3px solid var(--edge);border-radius:18px;padding:12px 12px 14px;margin-top:6px;height:calc(100% - 116px)}
+.st .n{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--accent);color:#fff;font-weight:800;margin-right:6px;flex:none}
+.st h3{display:flex;align-items:center;font-size:17px}
+.st p{font-size:14px;margin:6px 0 0;color:var(--sub)}
+.jump{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.jump a{flex:none;text-decoration:none;background:#fff;color:#22223a;border-radius:999px;padding:8px 16px;font-weight:800;font-size:15px;min-height:44px;display:inline-flex;align-items:center}
+.jump a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.sea{background:var(--sea)}
+.grid{display:grid;gap:18px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.card{background:var(--card);border:3px solid var(--edge);border-radius:20px;padding:18px}
+.pick{border-color:var(--ok);border-width:4px}
+.tag{display:inline-block;font-size:13px;font-weight:800;color:#fff;background:var(--ok);border-radius:8px;padding:1px 8px;margin-left:6px;vertical-align:2px}
+.tag.gray{background:var(--sub)}
+.check{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.check label{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;align-items:start;background:var(--card);border:3px solid var(--edge);border-radius:16px;padding:12px 14px;cursor:pointer;min-height:44px}
+.check input{width:24px;height:24px;margin:3px 0 0;accent-color:var(--ok)}
+.check b{display:block}
+.check span{color:var(--sub);font-size:14px}
+.check label:has(input:checked){border-color:var(--ok)}
+.check label:has(input:checked) b{text-decoration:line-through;text-decoration-color:var(--ok)}
+.meter{display:flex;align-items:center;gap:12px;margin:0 0 14px;font-weight:800}
+.meter .bar{flex:1;height:16px;border-radius:8px;background:color-mix(in srgb,var(--edge) 45%,transparent);overflow:hidden}
+.meter .fill{height:100%;width:0;background:var(--ok);border-radius:8px;transition:width .3s}
+.must{display:inline-block;font-size:12px;font-weight:800;color:#fff;background:var(--warn);border-radius:8px;padding:0 7px;margin-left:6px;vertical-align:2px}
+.plan{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+.plan li{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:16px;align-items:baseline;background:var(--card);border:3px solid var(--edge);border-radius:16px;padding:12px 16px}
+.plan .when{font-weight:800;font-size:20px;color:var(--accent);white-space:nowrap}
+pre{background:var(--code);color:#e8eeff;border-radius:14px;padding:16px;overflow-x:auto;font:14px/1.6 ui-monospace,Menlo,monospace;margin:0}
+code{overflow-wrap:anywhere}
+.note{border-left:6px solid var(--accent);padding:4px 0 4px 14px;margin:14px 0 0;color:var(--sub)}
+.src li{overflow-wrap:anywhere;font-size:14px}
+footer{background:var(--code);color:#c9d5ee;font-size:14px}
+@media(max-width:900px){.route{grid-template-columns:repeat(2,minmax(0,1fr))}.route::before{display:none}}
+@media(max-width:600px){.route,.g2{grid-template-columns:minmax(0,1fr)}.st .box{height:auto}.plan li{grid-template-columns:minmax(0,1fr);gap:2px}}
+</style>
+</head>
+<body>
+
+<header class="band hero">
+  <div class="wrap">
+    <h1>えいけん5級 モンスターアイランド<br>家族や知っている人と使うガイド</h1>
+    <div class="verdict">宣伝はせず、お子さんや身近な人だけで使う前提のガイドです。やることは、<b>年齢区分のアンケートに答える</b>、<b>お子さんのアカウントを「早期テスター」に招待する</b>、の2つが中心です。</div>
+    <ol class="route" id="route"></ol>
+    <nav class="jump" aria-label="このページの目次">
+      <a href="#ways">遊んでもらう方法</a><a href="#check">チェックリスト</a><a href="#study">試験までの使い方</a><a href="#update">問題の追加</a><a href="#safety">安心のために</a>
+    </nav>
+  </div>
+</header>
+
+<section class="band" id="ways">
+  <div class="wrap">
+    <h2>遊んでもらう方法は2つ</h2>
+    <div class="grid g2">
+      <div class="card pick">
+        <h3>A. 公開せずに「早期テスター」で招待<span class="tag">おすすめ</span></h3>
+        <ul>
+          <li>公開の設定は「プレイテスト」のままでOK。知らない人には見つかりません。</li>
+          <li>招待できるのは<b>最大10人</b>。あなたの Roblox の友だち（グループのゲームならグループのメンバー）です。</li>
+          <li>テスターは、あなたと<b>年齢が近い人</b>が対象です。親子のように年齢がはなれているときは、Roblox の<b>「信頼できる友だち（Trusted Friends）」</b>になっておく必要があります。</li>
+          <li>作った人（あなた）は<b>年齢確認ずみで9さい以上</b>であることが条件です。</li>
+          <li>招待された人には Roblox アプリに通知が届きます。ゲームのリンクを送ることもできます。</li>
+          <li>画面にすかしが入ります。16さい未満の子どもは、保護者の設定で早期テスターの招待を止めることもできます。</li>
+        </ul>
+        <p class="note">Studio：「共同制作」→「共同制作者の管理」→「早期テスター」タブ。Creator Hub：ゲーム →「構成」→「権限」→「共同制作者」。</p>
+      </div>
+      <div class="card">
+        <h3>B. 「公開」にしてリンクを送る<span class="tag gray">10人より多いとき</span></h3>
+        <ul>
+          <li>フルの年齢区分アンケートに答えてから「公開」にします。</li>
+          <li>宣伝しなければ人はあまり来ませんが、だれでも検索で見つけられる状態にはなります。</li>
+          <li>子ども向けの「Roblox Kids / Select」に載るには、熱心に遊ぶ人が100人必要です。宣伝しない場合は、載らないものと考えておきます。</li>
+          <li>子どものアカウントでリンクから開けるかは、保護者の設定しだいです。実際に開いて確かめてください。</li>
+        </ul>
+        <p class="note">説明文には「英検®」の商標表示を入れます（公開ガイドの説明文にあります）。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band sea" id="check">
+  <div class="wrap grid g2">
+    <div>
+      <h2>はじめる前のチェックリスト</h2>
+      <p class="lead">チェックはこのブラウザにだけ保存されます。</p>
+      <div class="meter"><span id="cnt">0 / 0</span><div class="bar"><div class="fill" id="fill"></div></div></div>
+      <div class="card">
+        <h3>年齢区分のアンケート（答え方のめやす）</h3>
+        <ul>
+          <li>暴力・こわい表現：なし（モンスターは目を回すだけ）</li>
+          <li>課金（Robux）：なし。コインはゲーム内だけ</li>
+          <li>チャット：Roblox 標準のもののみ</li>
+          <li>外部サイトへの誘導・個人情報の入力：なし</li>
+        </ul>
+        <p class="note">年齢区分がないと、作った人と共同制作者しか遊べません。早期テスターなら区分がなくても遊べますが、答えておくと安心です。</p>
+      </div>
+    </div>
+    <ul class="check" id="checklist"></ul>
+  </div>
+</section>
+
+<section class="band" id="study">
+  <div class="wrap grid g2">
+    <div>
+      <h2>試験までの使い方</h2>
+      <p class="lead">英検（従来型）は例年、年3回（6月・10月・1月ごろ）です。受ける回の日程は英検の公式サイトで確認してください。ゲームは1日20問（たからばこが出る量）がちょうどよい目安です。</p>
+      <div class="card">
+        <h3>声かけのヒント</h3>
+        <ul>
+          <li>「きょうは何のモンスターをたおした？」と結果を聞く</li>
+          <li>★3 や新しいバッジがとれたら、いっしょによろこぶ</li>
+          <li>「にがて ふくしゅう」の数がへっていたら、それが成長のしるし</li>
+          <li>遊ぶ時間は Roblox の保護者向け設定でも決められます</li>
+        </ul>
+      </div>
+    </div>
+    <ol class="plan" id="plan"></ol>
+  </div>
+</section>
+
+<section class="band sea" id="update">
+  <div class="wrap grid g2">
+    <div>
+      <h2>問題を足す・直す</h2>
+      <p>お子さんがつまずいた問題や、学校で習った単語を <code>src/EikenData.lua</code> に1行ずつ足せます。まちがいを見つけたら、ここで直します。</p>
+      <p>そのあと、下のコマンドで作り直して Roblox に反映します（<code>publish.sh</code> には APIキーとユニバースID・プレイスIDが必要です。くわしくは公開ガイドへ）。</p>
+    </div>
+    <pre><code>cd ~/roblox/eiken5
+python3 build_eiken5_rbxlx.py
+ROBLOX_API_KEY='APIキー' ./publish.sh ユニバースID プレイスID</code></pre>
+  </div>
+</section>
+
+<section class="band" id="safety">
+  <div class="wrap grid g2">
+    <div class="card">
+      <h3>安心のために</h3>
+      <ul>
+        <li>このゲームには課金のしくみはありません。</li>
+        <li>Roblox 標準のチャットは、どのゲームでも初期状態で使えます。チャットや遊ぶ時間は、Roblox の保護者向け設定で管理できます。</li>
+        <li>ゲームの中で、名前や学校などの個人情報を聞くことはありません。</li>
+        <li>友だちを招待するときは、その子の保護者にもひと声かけましょう。</li>
+      </ul>
+    </div>
+    <div>
+      <h3>このガイドの根拠（2026年12月6日に確認）</h3>
+      <ul class="src">
+        <li><a href="https://devforum.roblox.com/t/a-simpler-path-to-publish-plus-invite-early-testers/4930524">A Simpler Path to Publish, Plus Invite Early Testers（Roblox DevForum）</a></li>
+        <li><a href="https://devforum.roblox.com/t/important-updates-unrated-experiences-and-changes-to-experience-pages/3899317">Important Updates: Unrated Experiences（Roblox DevForum）</a></li>
+        <li><a href="https://www.eiken.or.jp/">英検 公式サイト（試験日程）</a></li>
+      </ul>
+      <p class="note">Roblox の画面や規則はよく変わります。実際の画面に合わせて読みかえてください。</p>
+    </div>
+  </div>
+</section>
+
+<footer class="band"><div class="wrap">えいけん5級 モンスターアイランド ／ 画像・動画・公開手順は「えいけん5級 公開ガイド」のページへ</div></footer>
+
+<script>
+{
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+  const route = [
+    {m:0, h:"じゅんび", p:"Studio で体験を作る（ファイル → Roblox に公開）。設定は「プレイテスト」のまま"},
+    {m:1, h:"アンケート", p:"フルの年齢区分アンケートに正確に答える"},
+    {m:2, h:"家族を招待", p:"お子さんと「信頼できる友だち」になり、早期テスターに招待"},
+    {m:5, h:"遊ぶ・直す", p:"1日20問。つまずいた問題を足して更新"},
+  ];
+  document.getElementById("route").innerHTML = route.map((r, i) => `
+    <li class="st"><div class="mon" style="background-position:${r.m * 20}% 0" role="img" aria-label="モンスター"></div>
+      <div class="box"><h3><span class="n">${i + 1}</span>${esc(r.h)}</h3><p>${esc(r.p)}</p></div></li>`).join("");
+
+  const checks = [
+    {id:"make", must:true, h:"Studio で体験を作る", d:"Eiken5MonsterIsland.rbxlx を開き、ファイル → Roblox に公開。設定は「プレイテスト」"},
+    {id:"q", must:true, h:"年齢区分のアンケートに答える", d:"Creator Hub →「オーディエンス」→「成熟度とコンプライアンス」"},
+    {id:"age", must:true, h:"自分のアカウントの年齢確認をすませる", d:"早期テスターを招待する条件"},
+    {id:"friend", h:"お子さんのアカウントと「信頼できる友だち」になる", d:"早期テスターは友だちだけ。親子で年齢がはなれているときは「信頼できる友だち（Trusted Friends）」が必要"},
+    {id:"invite", h:"お子さんを早期テスターに招待する", d:"最大10人。Studio →「共同制作」→「早期テスター」"},
+    {id:"parent", h:"お子さんのアカウントの保護者設定を確認する", d:"早期テスターの招待やチャット、遊ぶ時間"},
+    {id:"device", h:"お子さんが使う端末で遊んでみる", d:"タブレットならボタンの大きさや文字の読みやすさを確認"},
+    {id:"save", h:"セーブを確かめる", d:"コインをためて一度ぬけ、もう一度入って残っているか"},
+  ];
+  const KEY = "eiken5-family-checks";
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { saved = {}; }
+  const list = document.getElementById("checklist");
+  list.innerHTML = checks.map(c => `
+    <li><label for="c-${c.id}"><input type="checkbox" id="c-${c.id}" data-id="${c.id}" ${saved[c.id] ? "checked" : ""}>
+      <div><b>${esc(c.h)}${c.must ? '<span class="must">必須</span>' : ""}</b><span>${esc(c.d)}</span></div></label></li>`).join("");
+  const update = () => {
+    const boxes = [...list.querySelectorAll("input")];
+    const n = boxes.filter(b => b.checked).length;
+    document.getElementById("cnt").textContent = `${n} / ${boxes.length}`;
+    document.getElementById("fill").style.width = `${n / boxes.length * 100}%`;
+  };
+  list.addEventListener("change", e => {
+    if (!e.target.dataset.id) return;
+    saved[e.target.dataset.id] = e.target.checked;
+    try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (err) {}
+    update();
+  });
+  update();
+
+  const plan = [
+    ["3か月前〜", "毎日1回、好きなモードで20問。まずは たんご と ぶんぽう でランクを上げる"],
+    ["1か月前〜", "かいわ と ならべかえ もまぜる。週末は もぎテスト"],
+    ["2週間前〜", "「にがて ふくしゅう」を毎日。にがて問題を0に近づける"],
+    ["前の週", "もぎテストで ★2 以上がとれれば、自信をもって本番へ"],
+  ];
+  document.getElementById("plan").innerHTML = plan.map(p => `<li><span class="when">${esc(p[0])}</span><span>${esc(p[1])}</span></li>`).join("");
+}
+</script>
+</body>
+</html>
