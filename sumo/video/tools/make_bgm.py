@@ -1,4 +1,4 @@
-# 「ドン・ドン・パッ」だけのBGM（足踏み2回・手拍子1回、20秒の中で毎分60拍から160拍まで加速し、頭のゆっくりに戻ってループ）
+# 「ドン・ドン・パッ」だけのBGM（足踏み2回・手拍子1回、20秒の中で毎分およそ60拍から120拍まで加速し、頭のゆっくりに戻ってループ）
 # 足踏み3万人・手拍子2万人ぶんの音を、客席の距離に応じた遅れと弱まりをつけて重ねる
 # 仕上げ: ffmpeg -i out.wav -af "volume=3.4dB,aresample=176400,alimiter=limit=0.78:attack=2:release=80:level=0,aresample=44100" final.wav で音量を上げ、音割れを防ぐ
 # 使い方: python make_bgm.py out.wav   ※音はすべて計算で合成。録音素材は使っていない
@@ -68,14 +68,14 @@ def stadium(times, bank, people, spread, jit):
             np.add.at(e[:, 0], i, g * np.sqrt(1 - p)); np.add.at(e[:, 1], i, g * np.sqrt(p))
         F += np.fft.rfft(e, axis=0) * np.fft.rfft(x, n)[:, None]
     return nz(np.fft.irfft(F, n, axis=0))
-# 加速（アッチェレランド）: 20秒ちょうどで34拍（ドン・ドン・パッを17回）進むよう、速さを一定の割合で上げていく
-B0, B1, BEATS = 60., 160., 34
+# 加速（アッチェレランド）: 20秒ちょうどで28拍（ドン・ドン・パッを14回）進むよう、速さを一定の割合で上げていく
+B0, B1, BEATS = 57., 120., 28
 k = np.log(B1 / B0) / 20
 total = B0 / 60 * (np.exp(k * 20) - 1) / k
 def when(b): return np.log(1 + b * (total / BEATS) * k / (B0 / 60)) / k  # b拍目が鳴る時刻
 cell = np.arange(BEATS // 2) * 2.
 bars = when(cell); claps = when(cell + 1); feet = np.sort(np.concatenate([bars, when(cell + .5)]))
-def tight(at): return np.interp(at, [0, 20], [1, .45])  # 速くなるほど余韻を短くして、1打ずつ聞こえるようにする
+def tight(at): return np.interp(at, [0, 20], [1, .6])  # 速くなるほど余韻を短くして、1打ずつ聞こえるようにする
 print('拍の速さ', round(60 / (when(1) - when(0))), '→', round(60 / (when(BEATS) - when(BEATS - 1))))
 
 near, mid = np.zeros((n, 2)), np.zeros((n, 2))

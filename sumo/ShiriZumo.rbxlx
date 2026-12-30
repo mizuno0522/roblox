@@ -83,17 +83,17 @@ local C = {
 	FALSE_START = 5.5, -- フライングすると、よろけた状態で始まる
 	-- 音楽の速さ（1分間の拍数）。握手からじわじわ速くなり、「HAKKEYOI! NOKOTTA!」で頂点。試合中はその速さを保つ
 	TEMPO_CALM = 60, -- 待ち時間・握手の始まり・終わりのあいさつ
-	TEMPO_FIGHT = 156, -- 試合中
+	TEMPO_FIGHT = 120, -- 試合中
 }
 
 -- 場面ごとに「何秒かけて、どの速さまで変えるか」。前の場面の速さから続けて変わるので、急に飛ばない
 C.TEMPO = {
-	shake = { 86, C.SHAKE_LIMIT },
-	shaking = { 106, C.SHAKE_TIME },
-	turn = { 126, C.TURN_TIME },
-	ready = { 150, C.READY_MAX }, -- 合図の時刻はくじで決まる。曲で先読みできないよう、いちばん長い場合に合わせる
+	shake = { 76, C.SHAKE_LIMIT },
+	shaking = { 90, C.SHAKE_TIME },
+	turn = { 104, C.TURN_TIME },
+	ready = { 116, C.READY_MAX }, -- 合図の時刻はくじで決まる。曲で先読みできないよう、いちばん長い場合に合わせる
 	fight = { C.TEMPO_FIGHT, 0 },
-	result = { 92, C.RESULT_TIME }, -- 歓声の中で落ち着き、次の1本へまた上がっていく
+	result = { 84, C.RESULT_TIME }, -- 歓声の中で落ち着き、次の1本へまた上がっていく
 }
 function C.tempo(phase, t, from)
 	local to = C.TEMPO[phase] or { C.TEMPO_CALM, 1.5 }
