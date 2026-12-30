@@ -1,4 +1,5 @@
 local C = require("../src/BootyConfig")
+C.PACE = 1 -- ルールの確認は、もとの速さの秒数で行う（人が間に合うかは human_test）
 local L = require("../src/BootyLogic")
 local S = require("../src/BootyShop")
 local n = 0

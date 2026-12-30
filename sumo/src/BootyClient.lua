@@ -826,8 +826,8 @@ RunService.RenderStepped:Connect(function(dt)
 	for s = 1, 2 do
 		local f, b, ease = st.f[s], seen[s], 1 - math.exp(-dt * 24)
 		local ahead = st.phase == "fight" and since or 0
-		b.a = b.a + ((live and f.a + f.va * ahead or 0) - b.a) * ease
-		b.s = b.s + ((live and f.s + f.vs * ahead or 0) - b.s) * ease
+		b.a = b.a + ((live and f.a + f.va * C.PACE * ahead or 0) - b.a) * ease
+		b.s = b.s + ((live and f.s + f.vs * C.PACE * ahead or 0) - b.s) * ease
 	end
 	for s = 1, 2 do
 		kick[s] = kick[s] * math.exp(-dt * 9)

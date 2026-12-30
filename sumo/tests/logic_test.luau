@@ -1,4 +1,5 @@
 local C = require("../src/BootyConfig")
+C.PACE = 1 -- ルールの確認は、もとの速さの秒数で行う（人が間に合うかは human_test）
 local L = require("../src/BootyLogic")
 local n = 0
 local function check(c, m) n += 1; assert(c, m) end

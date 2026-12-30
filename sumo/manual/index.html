@@ -156,7 +156,7 @@ footer p{max-width:46em}
 <dl><dt>使いどき</dt><dd>バランス計の点が緑の外に出たとき。空振りして、よろけたとき。</dd><dt>相手に使われたら</dt><dd>その1本では、もう使えません。あわてず、もう一度くずしにいきます。</dd><dt>交換に必要なポイント</dt><dd>3ポイント</dd></dl></div>
 <div><span class="btn move">SWEEP</span><h3>スイープ：横もなぎ払う</h3><p>左右に広く届く押し。ふつうの押しの約2.6倍の幅に当たります。</p>
 <dl><dt>使いどき</dt><dd>相手が▲▼で横によけてばかりいるとき。構えが少し長いので、早めに出します。</dd><dt>相手に使われたら</dt><dd>「SWEEP! PULL BACK!」と出ます。横へ逃げず、◀で後ろに引けば空振りします。</dd><dt>交換に必要なポイント</dt><dd>5ポイント</dd></dl></div>
-<div><span class="btn move">PHANTOM</span><h3>ファントム：押すふり</h3><p>ふつうの押しと同じ構えを見せて、押しません。直後の約0.2秒だけ、すばやく押せます。</p>
+<div><span class="btn move">PHANTOM</span><h3>ファントム：押すふり</h3><p>ふつうの押しと同じ構えを見せて、押しません。直後の約1秒だけ、すばやく押せます。</p>
 <dl><dt>使いどき</dt><dd>構えを見ると、すぐ大きくよける相手に。「FAKED! PUSH NOW!」と出た瞬間にPUSH。</dd><dt>相手に使われたら</dt><dd>構えだけでは見分けられません。大きくよけず、小さくかわして、すぐ立て直します。</dd><dt>交換に必要なポイント</dt><dd>7ポイント</dd></dl></div>
 </div>
 <h3 style="margin-top:36px">戦った数だけ強くなれる</h3>
@@ -186,7 +186,8 @@ footer p{max-width:46em}
 <h2>勝つためのコツ</h2>
 <ul>
 <li><b>連打しない。</b>空振りすると自分がよろけ、押し返されて落ちやすくなります。</li>
-<li><b>◀で引いてかわし、すぐPUSH。</b>かわした直後は、いつもより速く押せます。チャンスは約0.7秒です。</li>
+<li><b>◀で引いてかわし、すぐPUSH。</b>かわした直後は、いつもより速く押せます。チャンスは約2秒です。</li>
+<li><b>相手の構えを見てからで間に合う。</b>押す前には、腰を引く構えが約1.2秒あります。</li>
 <li><b>よろけたら、反対の矢印。</b>まっすぐに戻ると自動で止まるので、押しっぱなしで大丈夫です。</li>
 <li><b>押すふりでさそう。</b>PUSHのあとすぐ◀で、押すのをやめられます。</li>
 <li><b>まるいバランス計を見る。</b>点が緑の外に出たら危険。外の輪に着くと落ちます。</li>
@@ -204,7 +205,7 @@ footer p{max-width:46em}
 <p><a href="https://www.roblox.com/games/114638467675646/Shiri-Zumo" target="_blank" rel="noopener" style="color:inherit">Robloxで遊べます</a>（今は16歳以上が対象）。Robloxでの名前は「Shiri Zumo」です。1つの部屋に入れるのは6人まで。試合は1組ずつなので、待っている間はほかの人の試合を見られます。メダル、ポイント、交換した技は、次に遊ぶときも残ります。強さや時間の設定は、これから変わることがあります。</p>
 <p style="margin-top:14px">ゲームのソースと素材は、<a href="https://github.com/mizuno0522/roblox/tree/main/sumo" target="_blank" rel="noopener" style="color:inherit">GitHub</a>で公開しています。</p></div></footer>
 <script>
-document.getElementById('bars').innerHTML=[['ちょん押し（0.05秒）',100,0],['小さめ（0.2秒）',15,0],['大きめ（0.4秒）',0,22],['かなり大きい（0.6秒）',0,76],['押しすぎ（0.8秒）',0,90]].map(([n,h,f])=>`<li><b>${n}</b><span><i style="width:${h}%"></i><em>当たる ${h}%</em></span><span><i style="width:${f}%"></i><em>自分で落ちる ${f}%</em></span></li>`).join('');
+document.getElementById('bars').innerHTML=[['ちょん押し（約0.15秒）',100,0],['小さめ（約0.6秒）',15,0],['大きめ（約1.1秒）',0,22],['かなり大きい（約1.7秒）',0,76],['押しすぎ（約2.3秒）',0,90]].map(([n,h,f])=>`<li><b>${n}</b><span><i style="width:${h}%"></i><em>当たる ${h}%</em></span><span><i style="width:${f}%"></i><em>自分で落ちる ${f}%</em></span></li>`).join('');
 document.getElementById('panel').innerHTML='<p>MEDALS 5　POINTS 5</p><p>SPECIAL MOVES</p>'+[['STEADY','EQUIPPED','on'],['SWEEP','GET 5',''],['PHANTOM','5 / 7','no']].map(r).join('')+'<p style="margin-top:14px">ITEMS</p>'+[['HEADBAND','WEARING','on'],['SHADES','GET 4',''],['CHAMPION BELT','6 MEDALS','no']].map(r).join('');
 function r([n,t,c]){return `<div><span>${n}</span><b class="${c}">${t}</b></div>`}
 document.getElementById('price').innerHTML=[['はちまき','HEADBAND',2],['サングラス','SHADES',4],['チャンピオンベルト','CHAMPION BELT',6],['まげ','TOPKNOT',8],['金の手','GOLD HANDS',12],['王冠','CROWN',20]].map(([j,e,n])=>`<li><span>${j} <small>${e}</small></span><b>${n}枚</b></li>`).join('');

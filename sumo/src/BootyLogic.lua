@@ -287,11 +287,12 @@ end
 function Logic:step(dt)
 	local C = self.C
 	self.t = self.t + dt
+	local fdt = self.phase == "fight" and dt * C.PACE or dt -- 試合中の体の動きとCPUの判断は、人が間に合う速さにゆるめる
 	-- 先に計算される側が有利・不利にならないよう、毎回順番をくじで決める
 	local first = self.random() < 0.5 and 1 or 2
 	for _, s in ipairs({ first, 3 - first }) do
 		if self.cpu[s] then
-			self:stepCpu(s, dt)
+			self:stepCpu(s, fdt)
 		end
 	end
 	local p = self.phase
@@ -320,8 +321,8 @@ function Logic:step(dt)
 				end
 			end
 		end
-		self:stepFighter(first, dt)
-		self:stepFighter(3 - first, dt)
+		self:stepFighter(first, fdt)
+		self:stepFighter(3 - first, fdt)
 		local r1, r2 = lean(self.f[1]), lean(self.f[2])
 		if r1 >= 1 or r2 >= 1 then
 			local loser = r1 > r2 and 1 or 2
