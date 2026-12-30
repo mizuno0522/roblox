@@ -345,6 +345,57 @@ for _, d in ipairs({ { pushB, "push" }, { actB, "action" }, { speB, "special" } 
 	end)
 end
 
+-- CPU戦の難しさを選ぶボタン。待っている間・握手・再戦のときだけ、中央のボタンの上に出す
+local mine = nil -- 自分の記録（サーバーから届く）
+local levels = new("Frame", gui, { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0.83, -38), Size = UDim2.new(0.6, 0, 0, 66), Visible = false })
+local levelSize = new("UISizeConstraint", levels, { MaxSize = Vector2.new(390, 66), MinSize = Vector2.new(250, 66) })
+local levelT = label(levels, { Position = UDim2.fromScale(0, 0), Size = UDim2.new(1, 0, 0, 20) })
+local levelB = {}
+local function pickLevel(id)
+	if levels.Visible and mine and mine.level ~= id then
+		mine.level = id -- 押したらすぐ色を変える。決めるのはサーバー
+		play("up", 1.5)
+		shopEvent:FireServer("level", id)
+	end
+end
+for i, id in ipairs(C.LEVEL_ORDER) do
+	local b = new("TextButton", levels, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale((i - 0.5) / 3, 1), Size = UDim2.new(0.31, 0, 0, 42), AutoButtonColor = false, BorderSizePixel = 0, Text = "" })
+	round(b, 0.3)
+	new("UIStroke", b, { Color = INK, Thickness = 3 })
+	levelB[id] = { b = b, t = new("TextLabel", b, { BackgroundTransparency = 1, Font = FONT, TextScaled = true, Position = UDim2.fromScale(0.08, 0.22), Size = UDim2.fromScale(0.84, 0.56), Text = C.LEVELS[id].name }) }
+	b.Activated:Connect(function() pickLevel(id) end)
+end
+-- 背の低い画面（スマホの横）では、握手する2人に重ならないよう、右側に縦に並べる
+local stacked = nil
+local function placeLevels()
+	if stacked == short then
+		return
+	end
+	stacked = short
+	local tall = short and 144 or 66
+	levelSize.MinSize, levelSize.MaxSize = Vector2.new(short and 120 or 250, tall), Vector2.new(short and 150 or 390, tall)
+	levels.AnchorPoint = Vector2.new(short and 1 or 0.5, 1)
+	levels.Position = short and UDim2.new(0.96, 0, 1, -22) or UDim2.new(0.5, 0, 0.83, -38)
+	levels.Size = UDim2.new(short and 0.22 or 0.6, 0, 0, tall)
+	for i, id in ipairs(C.LEVEL_ORDER) do
+		local b = levelB[id].b
+		b.AnchorPoint = Vector2.new(0.5, short and 0 or 1)
+		b.Position = short and UDim2.new(0.5, 0, 0, 26 + (i - 1) * 40) or UDim2.fromScale((i - 0.5) / 3, 1)
+		b.Size = short and UDim2.new(1, 0, 0, 35) or UDim2.new(0.31, 0, 0, 42)
+	end
+end
+local LEVEL_KEYS = { [Enum.KeyCode.One] = 1, [Enum.KeyCode.Two] = 2, [Enum.KeyCode.Three] = 3 }
+local function levelKey(code) -- キーボードは 1・2・3、ゲームパッドは十字キーの左右
+	local i = LEVEL_KEYS[code]
+	local move = code == Enum.KeyCode.DPadLeft and -1 or code == Enum.KeyCode.DPadRight and 1
+	if not levels.Visible or not mine or not (i or move) then
+		return false
+	end
+	i = i or math.clamp((table.find(C.LEVEL_ORDER, mine.level) or 2) + move, 1, 3)
+	pickLevel(C.LEVEL_ORDER[i])
+	return true
+end
+
 -- 体をかたむける十字パッド。指をすべらせても向きが変わる
 local YELLOW, TEAL = Color3.fromRGB(255, 214, 74), Color3.fromRGB(38, 132, 110)
 local pad = new("TextButton", gui, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.18, 0, 1, -22), Size = UDim2.fromScale(0.34, 0.34), BackgroundColor3 = TEAL, AutoButtonColor = false, Text = "", BorderSizePixel = 0 })
@@ -427,7 +478,7 @@ UserInputService.LastInputTypeChanged:Connect(function(t)
 		use(k)
 	end
 end)
-local canShop, mine, newsText = false, nil, ""
+local canShop, newsText = false, ""
 UserInputService.InputBegan:Connect(function(i)
 	if (i.KeyCode == Enum.KeyCode.Q or i.KeyCode == Enum.KeyCode.ButtonY) and canShop and not UserInputService:GetFocusedTextBox() then
 		guide.show(false)
@@ -449,6 +500,9 @@ UserInputService.InputBegan:Connect(function(i)
 	end
 	if reading() then
 		return -- お店や遊び方を見ている間のキーやボタンは、試合の操作にしない
+	end
+	if not UserInputService:GetFocusedTextBox() and levelKey(i.KeyCode) then
+		return
 	end
 	local b = KEYS[i.KeyCode]
 	if b and not UserInputService:GetFocusedTextBox() then
@@ -787,6 +841,16 @@ local function show(phase, t)
 		speB.BackgroundTransparency = ready and 0 or 0.6
 	end
 	actB.Visible = not reading() and playing and (phase == "shake" or phase == "rematch") and not st.ok[you]
+	levels.Visible = mine ~= nil and not reading() and (phase == "waiting" or playing and st.cpu ~= nil and st.cpu[3 - you] and (phase == "shake" or phase == "rematch"))
+	if levels.Visible then
+		placeLevels()
+		levelT.Text = "CPU LEVEL" .. (kind == "keys" and "   1  2  3" or kind == "pad" and "   D-PAD" or "")
+		for id, l in pairs(levelB) do
+			local on = mine.level == id
+			l.b.BackgroundColor3 = on and YELLOW or INK
+			l.t.TextColor3 = on and INK or WHITE
+		end
+	end
 	actT.Text = phase == "rematch" and "REMATCH" or "SHAKE"
 	actH.Text = HINT.action[kind]
 	if playing then
@@ -826,8 +890,8 @@ RunService.RenderStepped:Connect(function(dt)
 	for s = 1, 2 do
 		local f, b, ease = st.f[s], seen[s], 1 - math.exp(-dt * 24)
 		local ahead = st.phase == "fight" and since or 0
-		b.a = b.a + ((live and f.a + f.va * C.PACE * ahead or 0) - b.a) * ease
-		b.s = b.s + ((live and f.s + f.vs * C.PACE * ahead or 0) - b.s) * ease
+		b.a = b.a + ((live and f.a + f.va * (st.pace or C.PACE) * ahead or 0) - b.a) * ease
+		b.s = b.s + ((live and f.s + f.vs * (st.pace or C.PACE) * ahead or 0) - b.s) * ease
 	end
 	for s = 1, 2 do
 		kick[s] = kick[s] * math.exp(-dt * 9)

@@ -60,4 +60,8 @@ end end
 for _, move in { "none", "steady", "phantom", "sweep" } do local win, N = 0, 500
 	for i = 1, N do local s = i % 2 + 1; local g, r, a, b = fight(i * 31, { [s] = move ~= "none" and move or nil }), rng(i * 77), {}, {}; while g.phase == "fight" do player(1)(g, r, a); player(2)(g, r, b); run(g, DT) end if g.winner == s then win += 1 end end
 	print(("%-8s wins %.0f%% against the same skill without it"):format(move, 100 * win / N)); check(win / N > 0.42 and win / N < 0.66, "balance of " .. move) end
+-- CPU level: kept in the save, bad values fall back, same rewards
+do local q = S.clean({ level = "hard" }); check(q.level == "hard" and S.clean({}).level == "normal" and S.clean({ level = "x" }).level == "normal" and S.clean({ level = 3 }).level == "normal", "saved level")
+	check(S.act(q, "level", "easy") and q.level == "easy" and not S.act(q, "level", "easy") and not S.act(q, "level", "god") and q.level == "easy", "choose level"); check(S.clean(q).level == "easy", "level survives a save")
+	local g = L.new(C, math.random); g:setLevel("easy"); local e = g.C.PACE; g:setLevel("hard"); local h = g.C.PACE; g:setLevel("nope"); check(e < C.PACE and h > e and g.level == "normal" and g.C.PACE == C.PACE and g.C.HIT == C.HIT, "levels do not leak") end
 print("PASS", n)

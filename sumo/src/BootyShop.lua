@@ -22,6 +22,7 @@ Shop.ITEMS = {
 	{ id = "hands", name = "GOLD HANDS", cost = 12, slot = "hands" },
 	{ id = "crown", name = "CROWN", cost = 20, slot = "head" },
 }
+Shop.LEVELS = { easy = true, normal = true, hard = true } -- CPU戦の難しさ。もらえるメダルとポイントは同じ
 local function find(list, id)
 	for _, x in ipairs(list) do
 		if x.id == id then
@@ -69,6 +70,7 @@ function Shop.clean(data)
 	end
 	local m = Shop.move(data.move)
 	p.move = m and p.moves[m.id] and m.id or nil
+	p.level = type(data.level) == "string" and Shop.LEVELS[data.level] and data.level or "normal"
 	return p
 end
 
@@ -87,6 +89,13 @@ end
 
 -- お店の操作。成功したら true
 function Shop.act(p, action, id)
+	if action == "level" then
+		if not Shop.LEVELS[id] or p.level == id then
+			return false
+		end
+		p.level = id
+		return true
+	end
 	if action == "learn" then
 		local m = Shop.move(id)
 		if not m or p.moves[id] or p.points < m.cost then

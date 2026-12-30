@@ -21,9 +21,23 @@ function Logic.new(C, random)
 	self.cpu = { false, false }
 	self.moves = {} -- 覚えた必殺技（BootyShop の id）
 	self.ai = { { t = 0, dodge = 0, look = 0 }, { t = 0, dodge = 0, look = 0 } }
+	self:setLevel("normal")
 	self:resetRound()
 	self:setPhase("shake")
 	return self
+end
+
+-- CPU戦の難しさ。選んだ段階で変わる数値だけを、もとの設定に重ねる。人どうしの試合は、いつも normal
+function Logic:setLevel(id)
+	local base = self.base or self.C
+	self.base, self.level = base, base.LEVELS[id] and id or "normal"
+	self.C = setmetatable({}, { __index = function(_, k)
+		local v = base.LEVELS[self.level].set[k]
+		if v == nil then
+			v = base[k]
+		end
+		return v
+	end })
 end
 
 function Logic:emit(name, side, value)
@@ -364,6 +378,7 @@ function Logic:snapshot()
 		return { a = f.a, s = f.s, va = f.va, vs = f.vs, wind = f.wind >= 0 and f.wind / f.aim or -1, off = f.off > 0, chance = f.chance > 0, special = f.special }
 	end
 	return {
+		level = self.level, pace = self.C.PACE, cpu = { self.cpu[1], self.cpu[2] },
 		phase = self.phase, t = self.t, fall = self.fall, round = self.round, moves = { self.moves[1] or "", self.moves[2] or "" },
 		wins = { self.wins[1], self.wins[2] }, ok = { self.ok[1], self.ok[2] },
 		winner = self.winner, reason = self.reason, f = { pack(self.f[1]), pack(self.f[2]) },

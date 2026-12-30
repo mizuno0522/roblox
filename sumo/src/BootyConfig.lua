@@ -83,6 +83,14 @@ local C = {
 	TEMPO_FIGHT = 120, -- 試合中
 }
 
+-- CPU戦の難しさ。set に書いた数値だけが変わる。normal は上の値のまま（人どうしの試合もこれ）
+C.LEVEL_ORDER = { "easy", "normal", "hard" }
+C.LEVELS = {
+	easy = { name = "EASY", set = { PACE = 0.25, CPU_PAUSE = 3, CPU_COUNTER = 0.05, CPU_STEADY = 0.3 } },
+	normal = { name = "NORMAL", set = {} },
+	hard = { name = "HARD", set = { PACE = 0.45, CPU_PAUSE = 1.0, CPU_COUNTER = 0.5, CPU_STEADY = 0.85, CPU_DODGE = 0.4 } },
+}
+
 -- 場面ごとに「何秒かけて、どの速さまで変えるか」。前の場面の速さから続けて変わるので、急に飛ばない
 C.TEMPO = {
 	shake = { 76, C.SHAKE_LIMIT },

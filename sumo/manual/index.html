@@ -109,7 +109,7 @@ footer p{max-width:46em}
 <h1>尻相撲<span>Shiri Zumo</span></h1>
 <p class="lead">小さな台の上で、押して、かわして、バランスをくずし合うゲーム。</p>
 <div class="row"><button id="s" type="button">音を出して見る</button><button id="p" type="button">一時停止</button><a class="play" href="https://www.roblox.com/games/114638467675646/Shiri-Zumo" target="_blank" rel="noopener">Robloxで遊ぶ</a><span class="note">16歳以上が対象です</span></div>
-<nav class="jump" aria-label="目次"><a href="#play">操作</a><a href="#moves">必殺技</a><a href="#flow">試合の流れ</a><a href="#shop">お店</a><a href="#tips">コツ</a></nav>
+<nav class="jump" aria-label="目次"><a href="#play">操作</a><a href="#moves">必殺技</a><a href="#level">CPUの強さ</a><a href="#flow">試合の流れ</a><a href="#shop">お店</a><a href="#tips">コツ</a></nav>
 </div></div></header>
 <main>
 <section><div class="wrap">
@@ -163,10 +163,20 @@ footer p{max-width:46em}
 <p>最後まで戦うと、勝っても負けても1ポイント。ポイントは、<a href="#shop" style="color:var(--lava)">お店</a>で必殺技と交換できます。STEADYは3、SWEEPは5、PHANTOMは7ポイント。交換した技は、EQUIPで付けて使います。どの順番で選んでも、15試合ですべてそろいます。付けかえは、次の1本から効きます。</p>
 <p class="note" style="margin-top:12px">ポイント交換は、2026年12月29日の更新で始まりました。それより前に覚えた技はそのまま残り、戦った数の残りはポイントになります。</p>
 </div></section>
+<section id="level"><div class="wrap">
+<h2>CPUの強さは3段階</h2>
+<p>相手がCPUのときは、難しさを選べます。選べるのは、相手を待つ間、握手のとき、再戦のとき。スマホはボタンを押し、パソコンは <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>、ゲームパッドは十字キーの左右で切り替えます。</p>
+<div class="moves">
+<div><span class="btn act">EASY</span><h3>イージー：ゆっくり</h3><p>押す前の構えが約1.7秒。CPUはめったに押し返しません。初めてのときや、かわす練習に。</p></div>
+<div><span class="btn act">NORMAL</span><h3>ノーマル：ふつう</h3><p>構えは約1.2秒。最初はこの強さです。人どうしの対戦も、いつもこの速さです。</p></div>
+<div><span class="btn act">HARD</span><h3>ハード：速い</h3><p>構えは約0.9秒。全体の動きが速く、CPUはかわしたあと、よく押し返してきます。</p></div>
+</div>
+<p class="note" style="margin-top:14px">もらえるメダルとポイントは、どの強さでも同じです。選んだ強さは、次に遊ぶときも残ります。このページのほかの秒数は、NORMALのものです。</p>
+</div></section>
 <section id="flow"><div class="wrap">
 <h2>試合の流れ</h2>
 <ol class="flow">
-<li><b>相手を待つ<i>Looking for an opponent...</i></b><span>8秒待っても誰も来なければ、CPUが相手になります。</span></li>
+<li><b>相手を待つ<i>Looking for an opponent...</i></b><span>8秒待っても誰も来なければ、CPUが相手になります。待つ間に、<a href="#level" style="color:var(--lava)">CPUの強さ</a>を選べます。</span></li>
 <li><b>握手<i>SHAKE HANDS!</i></b><span>SHAKEを押して握手。押さなくても、少し待てば進みます。</span></li>
 <li><b>背中合わせ<i>BACK TO BACK!</i></b><span>台に跳び乗って構えます。合図まではまだ押せません。</span></li>
 <li><b>勝負<i>HAKKEYOI! NOKOTTA!</i></b><span>1本45秒。台から落ちたら負けです。15秒を過ぎると足もとがだんだん不安定になり、時間切れなら、まっすぐ立っている側の勝ち。</span></li>

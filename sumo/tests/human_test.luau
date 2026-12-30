@@ -4,9 +4,11 @@ local C = require("../src/BootyConfig")
 local L = require("../src/BootyLogic")
 local DT = 1 / 60
 local function lean(f) return math.sqrt(f.a * f.a + f.s * f.s) end
+local LEVEL = "normal"
 local function play(seed, skill, cpu, delay, every)
 	math.randomseed(seed)
 	local g = L.new(C, math.random)
+	g:setLevel(LEVEL)
 	g.phase, g.t, g.cpu = "fight", 0, { false, cpu }
 	local log, nextAt, st = {}, 0.5, { seen = 0, dodged = 0, hit = 0, len = 0 }
 	local passive = skill == "still"
@@ -43,14 +45,19 @@ local function sum(label, skill, cpu, delay, every)
 	print(string.format("%-34s win %3.0f%%  dodge %3.0f%%  length %4.1fs  own slip %2.0f%%", label, w / n * 100, d / math.max(1, d + h) * 100, len / n, slip / n * 100))
 	return w / n, d / math.max(1, d + h), len / n
 end
-local R = {}
-R.good = { sum("1.0s decisions, watches opponent", 0.9, true, 0.4, 1.0) }
-R.casual = { sum("1.0s decisions, often misses", 0.4, true, 0.5, 1.0) }
-R.fast = { sum("0.5s decisions, watches opponent", 0.9, true, 0.3, 0.5) }
-R.still = { sum("does nothing", "still", true, 0, 1) }
+local ALL = {}
+for _, id in C.LEVEL_ORDER do
+	LEVEL = id
+	print("-- " .. id .. string.format("  push visible %.1fs", C.WINDUP / (C.LEVELS[id].set.PACE or C.PACE)))
+	ALL[id] = { good = { sum("1.0s decisions, watches opponent", 0.9, true, 0.4, 1.0) }, casual = { sum("1.0s decisions, often misses", 0.4, true, 0.5, 1.0) },
+		fast = { sum("0.5s decisions, watches opponent", 0.9, true, 0.3, 0.5) }, still = { sum("does nothing", "still", true, 0, 1) } }
+end
+local R = ALL.normal
 assert(C.WINDUP / C.PACE >= 1.1, "the push must be visible for more than a second")
 assert(C.PHANTOM_TIME / C.PACE >= 1 and C.WHIFF_TIME / C.PACE >= 2, "openings must last a second or more")
 assert(R.good[1] > 0.42 and R.good[1] < 0.65, "one decision a second should be an even match")
 assert(R.casual[1] > R.still[1] and R.good[1] > R.casual[1] and R.fast[1] > R.good[1], "playing beats standing still, skill pays")
 assert(R.good[2] > 0.5, "most seen pushes can be dodged")
+for _, who in { "good", "casual", "fast" } do assert(ALL.easy[who][1] > R[who][1] and R[who][1] > ALL.hard[who][1], "levels must be in order for " .. who) end
+assert(ALL.easy.good[1] > 0.7 and ALL.easy.casual[1] > 0.5, "easy must be easy")
 print("PASS human")

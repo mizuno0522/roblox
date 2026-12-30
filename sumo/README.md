@@ -11,6 +11,7 @@
 |---|---|---|---|
 | LEAN（かたむく。長いほど大きい） | 矢印 / WASD | 左のパッド（すべらせた距離で強さが変わる） | 十字キー / 左スティック |
 | PUSH（押す） | SPACE | 右ボタン | R2 |
+| CPU LEVEL（CPU戦の難しさ） | 1 / 2 / 3 | EASY / NORMAL / HARD のボタン | 十字キーの左右 |
 | SHAKE / REMATCH | E | 中央ボタン | A |
 
 ## ファイル
@@ -22,7 +23,7 @@
 - `src/BootyPanel.lua` … お店の画面、`src/BootyGuide.lua` … 遊び方とメイキングの画面（英語の文章はここ）
 - `src/BootyClient.lua` … 画面、音、動き、操作
 - `build_sumo_rbxlx.py` … `python3 -I build_sumo_rbxlx.py` で `ShiriZumo.rbxlx` を作り直す
-- `tests/logic_test.luau` … `luau tests/logic_test.luau`（ルールと駆け引き）、`luau tests/fair_test.luau`（左右の公平さ）、`luau tests/human_test.luau`（1秒に1回判断する人の勝率。速さは `BootyConfig.lua` の `PACE`）
+- `tests/logic_test.luau` … `luau tests/logic_test.luau`（ルールと駆け引き）、`luau tests/fair_test.luau`（左右の公平さ）、`luau tests/human_test.luau`（1秒に1回判断する人の勝率。速さは `BootyConfig.lua` の `PACE`、3段階の強さは `LEVELS`）
 - `manual/` … 遊び方のページ、`making/` … メイキング記録のページ
 - `hub/` … Roblox 掲載用のアイコン、サムネイル、英語の文章、公開前の確認リスト
 - `video/arena_3dgs.mp4` … 紹介動画、`video/bgm_loop.mp3` … 動画の曲、`video/tools/make_bgm.py` … 曲を作るスクリプト
@@ -40,6 +41,6 @@
 ## 公開
 - 2026-12-29 に全体公開（今は16歳以上）: https://www.roblox.com/games/114638467675646/Shiri-Zumo
 - universe 10796637874 / place 114638467675646
-- 今の公開版はバージョン15（1秒に1回の判断でも戦える速さにしたもの）。内容は `releases/v6_notes.md`、控えは `releases/v6/`。前の版も `releases/` にある
+- 今の公開版はバージョン17（CPU戦の難しさを3段階にしたもの）。内容は `releases/v7_notes.md`、控えは `releases/v7/`。前の版も `releases/` にある
 - 1部屋の上限は6人
 - 記録は DataStore `ShiriZumo_v1` に保存

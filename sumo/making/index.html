@@ -266,7 +266,7 @@ h3{font-size:1.35rem;font-weight:800;line-height:1.5;margin:0 0 .5em}
 <p>届いた内容も、そのままは信じない。知らないボタン名は捨て、強さは0.35〜1に収め、1秒に40回を超える入力は無視する。Robloxの公式文書も、手もとの画面から届くものを決して信用しないことを、基本の原則に挙げている。</p></div>
 <figure><svg viewBox="0 0 380 250" role="img" aria-label="2人の画面はボタンの操作だけをサーバーへ送り、サーバーは計算した状態を1秒に20回ほど両方へ返す"><defs><marker id="ab" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 8 4 0 8Z" fill="currentColor"/></marker></defs><g fill="none" stroke="currentColor" stroke-width="1.8"><rect x="85" y="12" width="210" height="66" rx="6" fill="#fff" fill-opacity=".16"/><rect x="8" y="180" width="140" height="58" rx="6"/><rect x="232" y="180" width="140" height="58" rx="6"/><g marker-end="url(#ab)"><path d="M100 178V82"/><path d="M280 178V82"/><path d="M128 80V176"/><path d="M252 80V176"/></g></g><g fill="currentColor" text-anchor="middle"><text x="190" y="40">サーバー</text><text x="190" y="62">1秒に60回、勝負を計算</text><text x="78" y="206">青の画面</text><text x="78" y="226">描く、鳴らす</text><text x="302" y="206">黄の画面</text><text x="302" y="226">描く、鳴らす</text><text x="190" y="118">状態を返す</text><text x="190" y="138">1秒に約20回</text><text x="52" y="124">ボタン</text><text x="52" y="142">だけ送る</text><text x="328" y="124">ボタン</text><text x="328" y="142">だけ送る</text></g></svg><figcaption>試合の計算は1か所だけ。押す、当たるなどの出来事は、20分の1秒を待たずにすぐ送る。</figcaption></figure></div>
 <div class="g t"><div><h3>バランスは、ばねでできている</h3><p>体のかたむきは、0がまっすぐ、1が落下。0.5までは、ばねのように自然に戻る。0.72を越えると力の向きが逆になり、立て直さないかぎり倒れていく。</p>
-<p>押す前には1.2秒の構えがある。これが、相手がかわすための時間だ。かわされると、立て直さないかぎり約2.9秒よろける。かわした側は構えが約0.6秒に縮み、先に押し返せる。バランスとタイミングの勝負は、この数字の差から生まれている。</p></div>
+<p>NORMALの場合、押す前には1.2秒の構えがある。これが、相手がかわすための時間だ。かわされると、立て直さないかぎり約2.9秒よろける。かわした側は構えが約0.6秒に縮み、先に押し返せる。バランスとタイミングの勝負は、この数字の差から生まれている。</p></div>
 <div><h3>ゲームの外で、3,000本</h3><p>勝負の計算は、Robloxの機能を使わずに書いた。だから画面を開かなくても、計算だけで何千本も戦わせられる。青と黄の公平さも、必殺技の強さも、こうして調べた。</p>
 <p>ただし、分かるのは勝率まで。人が遊んで楽しいかどうかは、計算には出てこない。</p></div></div>
 <div class="g t"><div><h3>人形は15の部品、溶岩は計算の絵</h3><p>人形は15個の部品を関節でつないだ体。装甲の形は、遊ぶたびにEditableMeshという機能でその場で組み立てる。公開したゲームで使うには、作者が設定で許可しなければならない。</p>
@@ -322,6 +322,14 @@ h3{font-size:1.35rem;font-weight:800;line-height:1.5;margin:0 0 .5em}
 <ul class="rows cool" id="human"></ul>
 <p class="small" style="margin-top:18px">計算上の選手が、CPUと600本ずつ戦ったときの勝率。人の手で遊んだ結果ではない。</p></div></section>
 
+<section class="gold"><div class="w"><time>12月30日 17時09分</time><h2>強さを、選べるように</h2>
+<div class="g"><div><p>だが、1つの速さが、すべての人に合うわけではない。次のひと言が、答えになった。</p>
+<p class="shout">「難易度を<br>3段階くらいに」</p></div>
+<div><p>EASY、NORMAL、HARD。変えるのは、時間の流れと、CPUの器用さだけ。押す力は、どの段階でも同じだ。</p>
+<p>ごほうびも変えない。やさしい相手を選んでも、最後まで戦えば1ポイント。人どうしの勝負は、いつも同じ速さで行う。選べるのは相手の手ごわさであって、有利さではない。</p></div></div>
+<ul class="rows" id="levels"></ul>
+<p class="small" style="margin-top:18px">1秒に1回だけ判断し、相手をよく見る計算上の選手が、CPUと600本ずつ戦ったときの勝率。</p></div></section>
+
 <section class="fire end"><div class="w"><h2>だが、戦いは終わらない</h2>
 <p>まだ、2人の人間どうしは戦っていない。スマホの実機にも触れていない。門の向こうで待つのは、まだ見ぬ対戦相手だ。</p>
 <p class="shout" style="margin-top:1.2em">次に台に立つのは、あなただ。</p><p>Hakkeyoi! Nokotta!</p>
@@ -334,6 +342,7 @@ $('film').innerHTML=[['v1','暗黒の時代','溶岩が見えない。人形は�
 $('rows').innerHTML=[['ひたすら連打',12],['かわすだけ',25],['すきを見て押す',36],['引いてかわし、押し返す',55]].map(([n,p])=>`<li class="${p>50?'top':''}"><span>${n}</span><i style="width:${p/55*100}%"></i><strong>${p}%</strong></li>`).join('');
 $('moves').innerHTML=[['STEADY',48,'調整なし'],['PHANTOM',59,'調整前 65%'],['SWEEP',47,'調整前 39%']].map(([n,p,o])=>`<li><span>${n}（${o}）</span><i style="width:${p}%"></i><strong>${p}%</strong></li>`).join('');
 $('human').innerHTML=[['1秒に1回、よく見る','前',1],['1秒に1回、よく見る','今',50],['1秒に1回、見落とす','前',2],['1秒に1回、見落とす','今',36],['0.5秒に1回','前',1],['0.5秒に1回','今',80],['何もしない','前',12],['何もしない','今',28]].map(([n,w,p])=>`<li class="${w=='今'?'top':''}"><span>${n}（${w}）</span><i style="width:${p/80*100}%"></i><strong>${p}%</strong></li>`).join('');
+$('levels').innerHTML=[['EASY（構え 約1.7秒）',82],['NORMAL（構え 約1.2秒）',50],['HARD（構え 約0.9秒）',25]].map(([n,p])=>`<li><span>${n}</span><i style="width:${p}%"></i><strong>${p}%</strong></li>`).join('');
 $('points').innerHTML=[['STEADY',3],['SWEEP',5],['PHANTOM',7]].map(([n,p])=>`<div><i style="height:${p*18}px"></i><b>${p}</b><span>${n}</span></div>`).join('');
 $('tempo').innerHTML=[['握手',60],['握り合う',76],['背中合わせ',90],['構え',104],['合図・試合',120]].map(([n,p])=>`<div><i style="height:${p*1.4}px"></i><b>${p}</b><span>${n}</span></div>`).join('');
 // タブ: 解説の章は id、それ以外の章はすべて「物語」

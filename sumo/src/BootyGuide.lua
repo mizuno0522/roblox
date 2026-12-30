@@ -27,6 +27,7 @@ function Guide.rows(kind)
 	for _, m in ipairs(Shop.MOVES) do
 		table.insert(rows, { m.name, PURPLE, m.name .. "  -  " .. m.cost .. " POINTS", m.text .. "." })
 	end
+	table.insert(rows, { "LEVEL", ui.TEAL, "CPU LEVEL", "No rival around? Pick EASY, NORMAL or HARD before the handshake or a rematch. HARD is faster. Points and medals stay the same." })
 	table.insert(rows, { "MEDAL", ui.YELLOW, "MEDALS", "Win to earn medals, and trade them for items in the SHOP. Items change your look, not your strength." })
 	return rows
 end

@@ -45,7 +45,20 @@ local function tell(player, news)
 		shopEvent:FireClient(player, p, Bank.saved(player), news)
 	end
 end
+-- CPUと戦う人が選んだ難しさ。人どうしの試合は、公平になるよう normal
+local function levelNow()
+	for s = 1, 2 do
+		local p = seats[s] and match.cpu[3 - s] and Bank.get(seats[s])
+		if p then
+			return p.level
+		end
+	end
+	return "normal"
+end
 local function onPhase(phase)
+	if phase == "turn" then
+		match:setLevel(levelNow()) -- 選び直した難しさは、次の1本から効く
+	end
 	for s = 1, 2 do
 		local player = seats[s]
 		local p = player and Bank.get(player)
@@ -65,7 +78,7 @@ local function lookOf(side)
 	return p and p.wear or {}
 end
 local function nameOf(side)
-	return seats[side] and seats[side].DisplayName or "CPU"
+	return seats[side] and seats[side].DisplayName or "CPU " .. C.LEVELS[levelNow()].name
 end
 
 local function broadcast(events)
