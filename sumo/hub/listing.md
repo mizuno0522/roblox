@@ -45,16 +45,16 @@ HOW TO PLAY
 EVERY BATTLE COUNTS
 - Win or lose, finish a battle to earn 1 point
 - Trade points for special moves: STEADY 3, SWEEP 5, PHANTOM 7
-- Use one move, once per round
-- Win medals and trade them for looks-only items
+- One move, once per round
+- Win medals, trade for looks-only items
 
 CONTROLS
-- PC: Arrow keys or WASD to lean, SPACE to push, F for special, E to shake hands, Q for shop
+- PC: Arrows or WASD to lean, SPACE to push, F for special, E to shake, Q for shop
 - Mobile: Slide the LEAN pad, tap PUSH or the purple button
-- Gamepad: Left stick or D-pad to lean, R2 to push, X for special, A to shake hands, Y for shop
+- Gamepad: Left stick or D-pad to lean, R2 to push, X for special, A to shake, Y for shop
 
-No opponent around? A CPU steps in.
-The lava is just for show. Everyone lands on a soft mat!
+No opponent around? Fight a CPU at 3 levels: EASY, NORMAL or HARD.
+The lava is just for show. You land on a soft mat!
 
 Fighters adapted from "Dummy 13" by soozafone (CC BY 4.0).
 
@@ -113,7 +113,7 @@ Shiri Zumoは、日本の伝統的な遊びから着想を得た、スピーデ�
 - モバイル：LEANパッドをスライドして傾け、PUSHで押す。紫のボタンで必殺技
 - ゲームパッド：左スティックまたはDパッドで傾ける、R2で押す、Xで必殺技、Aで握手、Yでショップを開く
 
-相手がいないときは、CPUが相手をします。
+相手がいないときは、CPUが相手をします。難しさはEASY・NORMAL・HARDの3段階から選べます。
 溶岩はただの演出です。落ちても、柔らかいマットの上です！
 
 人形は「Dummy 13」（soozafone作）をもとに改変（CC BY 4.0）。
